@@ -1,0 +1,39 @@
+# Source notebook
+
+Reviewed on 24 December 2026. The five links came from the original GameTricks brief. The [structured records](../src/sources.js) retain the video ID, channel ID, title, publication timestamp with its source offset, duration, English track type, segment count and a useful entry point. Dates below use the source offset.
+
+YouTube watch-page metadata and the five English caption tracks were retrieved separately. The caption reader was `youtube-transcript-api` 1.2.6. The review used timestamped text and descriptions. Automated captions can misidentify names and technical terms. The notes below are original summaries. The repository contains no copied caption tracks, videos, thumbnails or game assets.
+
+| Video | Channel | Published | Length | English caption segments |
+| --- | --- | --- | --- | --- |
+| [How Games Fake Realistic Graphics](https://youtu.be/TZJhMkoKGjE) | Mehdi MMO | 2026-12-22 | 11:41 | 323 automatic |
+| [Video Games Could Be Tiny. Why Aren’t They?](https://youtu.be/VRZ3H_FWwxI) | Worlds In Motion | 2026-10-17 | 13:18 | 236 standard |
+| [How Crimson Desert Fakes Realism (It’s Genius)](https://youtu.be/TUAyiCswYt4) | Next Level Game Art | 2026-04-09 | 09:48 | 255 automatic |
+| [A new Free Guide for Game Devs and LLMs about Car Controller Physics.](https://youtu.be/iYLAKpM1B2Y) | PrototypeEverything | 2026-11-12 | 03:16 | 95 automatic |
+| [How the f*ck did AI make THIS??](https://youtu.be/kxZjr8Zn9Ek) | Asmongold TV | 2026-12-23 | 14:09 | 198 automatic |
+
+## Mehdi MMO → Labs 01 and 05
+
+At [00:58](https://youtu.be/TZJhMkoKGjE?t=58) the walkthrough separates rendering visibility from world state. At [02:50](https://youtu.be/TZJhMkoKGjE?t=170) a tree can lose geometry as its projected footprint shrinks. The mountain scene substitutes a repeatable ridgeline. Hold haze constant to isolate mesh changes. Inspect the wireframe with the divider parked over a peak.
+
+The [05:59](https://youtu.be/TZJhMkoKGjE?t=359) and [06:52](https://youtu.be/TZJhMkoKGjE?t=412) sections pair the limits of screen-space information with fallback reflections. Lab 05 isolates the latter. A future screen-space experiment could pan a bright object off camera and measure the resulting gap.
+
+## Worlds In Motion → Lab 03
+
+The analysis of .kkrieger covers procedural geometry around [05:30](https://youtu.be/VRZ3H_FWwxI?t=330), texture synthesis around [07:00](https://youtu.be/VRZ3H_FWwxI?t=420) and the costs of pushing this approach across a production game around [10:50](https://youtu.be/VRZ3H_FWwxI?t=650). A short description can expand into a large asset. It also creates a dependency on the generator. Lab 03 measures one such trade with an original mineral tile. [Creator’s bibliography](https://lermand.com/videos/compress)
+
+## Next Level Game Art → Lab 02
+
+The depth-buffer observations around [01:21](https://youtu.be/TUAyiCswYt4?t=81), the silhouette problem at [03:00](https://youtu.be/TUAyiCswYt4?t=180) and the artefacts around [06:45](https://youtu.be/TUAyiCswYt4?t=405) suggest ways to interrogate apparent surface depth. The explanation offered for the commercial game is speculative. Our software experiment implements conventional parallax occlusion mapping with a fixed outline. [LearnOpenGL on the last two depth samples](https://learnopengl.com/Advanced-Lighting/Parallax-Mapping)
+
+## PrototypeEverything → Lab 04
+
+The [00:47 overview](https://youtu.be/iYLAKpM1B2Y?t=47) links the parts of a vehicle controller. The accompanying [spring and damper chapter](https://vehicle-fundamentals.prototypeeverything.com/suspension/spring-damper/) gives the force law. The four-second test uses one vertical degree of freedom, a prescribed road input, a unilateral spring and a non-negative support force. It cannot predict steering or grip.
+
+## Asmongold TV → Lab 05
+
+This is a reaction compilation. Around [09:09](https://youtu.be/kxZjr8Zn9Ek?t=549) a rally scene draws attention to changes in reflections as the view turns. Lab 05 asks whether a highlight stays consistent with the view using an original synthetic panorama and sphere. The video alone cannot verify how the highlighted projects were built, what models were involved, or how they perform during play.
+
+## Additional numerical reference → Lab 06
+
+Chris Lomont, [Fast Inverse Square Root](https://0x5f37642f.com/documents/LomontInvSqrt.pdf), compares the well-known `0x5f3759df` seed with `0x5f375a86`. The lab also explores related bit estimates for ordinary square root and reciprocal. Each method has a separate reference expression. Historical speed figures do not establish performance in a current browser.
