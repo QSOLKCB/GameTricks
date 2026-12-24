@@ -1,0 +1,341 @@
+(() => {
+  'use strict';
+  const { labs, sources, scenes, surface, W, H, benchmark } = GameTricks;
+  const get = id => document.getElementById(id);
+  const scene = get('scene').getContext('2d');
+  const dialog = document.querySelector('dialog');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const make = (tag, text) => {
+    const el = document.createElement(tag);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+  const defaults = def => Object.fromEntries(def.fields.map(f=>[f.key,f.value]));
+  const pad = n => String(n).padStart(2,'0');
+  const stamp = secs => Math.floor(secs/60)+':'+pad(secs%60);
+  let lab, params, current, other, index, compare, paused, clock, last;
+  let dirty = false, frame = 0, timing = null, revision = 0;
+
+  function configure() {
+    const [id, query] = location.hash.slice(1).split('?');
+    index = Math.max(0, labs.findIndex(l=>l.id===id));
+    lab = labs[index];
+    params = defaults(lab);
+    const args = new URLSearchParams(id===lab.id ? query : '');
+    for (const f of lab.fields) {
+      if (!args.has(f.key)) continue;
+      const v = args.get(f.key);
+      if (f.options) {
+        if (Object.hasOwn(f.options,v)) params[f.key] = v;
+      } else if (typeof f.value === 'boolean') {
+        params[f.key] = v === 'true';
+      } else {
+        const value = Number(v);
+        if (value >= f.min && value <= f.max) {
+          const rounded = Math.round((value-f.min)/f.step)*f.step+f.min;
+          params[f.key] = +rounded.toFixed(6);
+        }
+      }
+    }
+    compare = args.get('compare') === 'true';
+    get('wipe').value = args.get('cut') || 50;
+    clock = lab.id==='rig' ? .82 : 0;
+    paused = reduced.matches;
+    document.title = lab.title+' · GameTricks';
+    get('number').textContent = 'Lab '+pad(index+1);
+    for (const key of ['category','title','description']) get(key).textContent = lab[key];
+    get('scene').setAttribute('aria-label',lab.alt);
+    get('viewer').classList.toggle('chart',Boolean(lab.overlay));
+    get('viewer').classList.toggle('stone',lab.id==='texture');
+    get('motion').hidden = !lab.animated;
+    get('run').hidden = lab.id!=='maths';
+    get('tile').hidden = lab.id!=='texture';
+    for (const card of get('cards').children) {
+      if (card.hash === '#'+lab.id) card.setAttribute('aria-current','page');
+      else card.removeAttribute('aria-current');
+    }
+    buildFields();
+    invalidate();
+  }
+
+  function updateAddress() {
+    const args = new URLSearchParams();
+    for(const f of lab.fields) if (params[f.key]!==f.value) args.set(f.key,params[f.key]);
+    if (compare) {
+      args.set('compare','true');
+      if (!lab.overlay) args.set('cut',get('wipe').value);
+    }
+    history.replaceState(null,'','#'+lab.id+(args.size ? '?'+args : ''));
+  }
+
+  function buildFields() {
+    get('controls').replaceChildren();
+    for(const f of lab.fields) {
+      const toggle = typeof f.value==='boolean';
+      const row = make('div'), label = make('label',f.name);
+      const input = make(f.options ? 'select':'input'), out = make('output');
+      input.id = 'param-'+f.key;
+      label.htmlFor = input.id;
+      row.className = 'field';
+      row.append(label);
+      if(toggle) {
+        label.className='switch';
+        input.type='checkbox';
+        input.checked=params[f.key];
+        label.append(input);
+      } else {
+        if(f.options) {
+          for (const [value,name] of Object.entries(f.options)) input.add(new Option(name,value));
+        } else {
+          Object.assign(input,{type:'range',min:f.min,max:f.max,step:f.step});
+          out.setAttribute('for', input.id);
+          label.append(out);
+        }
+        input.value = params[f.key];
+        row.append(input);
+      }
+      const display = () => {
+        if (toggle || f.options) return;
+        out.value = input.value+f.unit;
+        input.setAttribute('aria-valuetext',out.value);
+        input.style.setProperty('--amount',(input.value-f.min)/(f.max-f.min)*100+'%');
+      };
+      input.oninput = () => {
+        params[f.key] = toggle ? input.checked : f.options ? input.value : input.valueAsNumber;
+        display();
+        updateAddress();
+        invalidate();
+      };
+      display();
+      get('controls').append(row);
+    }
+  }
+
+  function viewerControls() {
+    const split = compare && !lab.overlay;
+    get('divider').hidden = !split;
+    get('divider').style.setProperty('--cut',get('wipe').value+'%');
+    get('before').hidden = get('after').hidden = !split;
+    get('before').textContent = lab.compare[0];
+    get('after').textContent = lab.compare[1];
+    get('compare').setAttribute('aria-pressed',compare);
+    get('compare').title = lab.compare.join(' vs ');
+    get('motion').setAttribute('aria-label',paused ? 'Play':'Pause');
+    get('motion').querySelector('use').setAttribute('href',paused ? '#play':'#pause');
+    get('live').hidden = split || !lab.animated;
+    get('live').classList.toggle('paused',paused);
+    get('live').querySelector('span').textContent = paused ? 'Paused':'Live';
+  }
+
+  function invalidate() {
+    revision++;
+    timing = null;
+    get('run').disabled = false;
+    get('run').textContent = 'Run benchmark';
+    get('extra').hidden = true;
+    dirty = true;
+    viewerControls();
+    schedule();
+  }
+
+  function rebuild() {
+    const render = scenes[lab.id];
+    current = render(params, compare && lab.overlay);
+    other = compare && !lab.overlay ? render(params,true) : null;
+    const values = current.metrics;
+    get('metrics').replaceChildren();
+    for(let i=0;i<values.length;i+=2) {
+      const pair = make('div');
+      pair.append(make('dt',values[i]),make('dd',values[i+1]));
+      get('metrics').append(pair);
+    }
+    get('sample').hidden = lab.id!=='maths';
+    if (lab.id==='maths') {
+      const stats=current.stats;
+      get('sample').textContent='At x = '+params.x+' · Reference '+stats.exact.toPrecision(8)+
+        ' · Estimate '+stats.estimate.toPrecision(8)+' · Error '+(stats.signedRelativeError*100).toPrecision(4)+'%';
+    }
+    if (current.tile) {
+      get('extra').hidden = false;
+      get('extra').textContent = 'Generated in '+current.stats.generationMs.toFixed(2)+' ms';
+    }
+    dirty = false;
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  function draw(now) {
+    frame = 0;
+    if (dirty) rebuild();
+    const playing = lab.animated && !paused && !dialog.open && !document.hidden;
+    if (playing && last !== undefined) clock += Math.min(.1,(now-last)/1000);
+    last = playing ? now : undefined;
+    current.paint(scene,clock);
+    if (other) {
+      scene.save();
+      scene.beginPath();
+      // The stone canvas may be cropped evenly to fill a tall panel.
+      const screen = get('scene');
+      const visible = lab.id==='texture' ? Math.min(W,H*screen.clientWidth/screen.clientHeight) : W;
+      scene.rect(0,0,(W-visible)/2+visible*get('wipe').valueAsNumber/100,H);
+      scene.clip();
+      other.paint(scene,clock);
+      scene.restore();
+    }
+    if (playing) schedule();
+  }
+
+  function download(blob,name) {
+    const url=URL.createObjectURL(blob);
+    const link=make('a');
+    link.href=url;
+    link.download=name;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  get('export').onclick=()=>{
+    if (dirty) rebuild();
+    const report = {
+      schema:'GameTricks/1',lab:lab.id,settings:params,replay:location.hash||'#alpine',
+      reference:compare ? lab.compare[0] : null, measured:current.stats,
+      ...(other ? {referenceMeasurements:other.stats} : {}),
+      ...(timing ? {benchmark:timing} : {}),
+      scope:lab.limits
+    };
+    download(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}),'GameTricks-'+lab.id+'.json');
+  };
+  get('tile').onclick=()=>{
+    if(dirty) rebuild();
+    const name='stone-'+params.seed+'-'+params.size+'.png';
+    current.tile.toBlob(blob=>download(blob,name));
+  };
+  get('run').onclick=async()=>{
+    const id=revision;
+    get('run').disabled=true;
+    get('run').textContent='Measuring…';
+    const results=await benchmark({...params});
+    if (revision!==id) return;
+    timing=results;
+    get('run').disabled=false;
+    get('run').textContent='Run again';
+    get('extra').hidden=false;
+    get('extra').textContent='Median per 262,144 calls · Native '+timing.medianReferenceMs.toFixed(2)+
+      ' ms · Estimate '+timing.medianApproximationMs.toFixed(2)+' ms';
+  };
+  get('motion').onclick=()=>{ paused=!paused; viewerControls(); schedule(); };
+  get('compare').onclick=()=>{ compare=!compare; updateAddress(); invalidate(); };
+  get('wipe').oninput=()=>{ updateAddress(); viewerControls(); schedule(); };
+  get('clear').onclick=()=>{
+    history.replaceState(null,'','#'+lab.id);
+    configure();
+  };
+  function expand() {
+    const big = get('viewer').classList.toggle('big');
+    get('enlarge').setAttribute('aria-label',big?'Exit expanded view':'Expand view');
+    get('enlarge').querySelector('use').setAttribute('href',big?'#close':'#expand');
+    for (const el of document.querySelectorAll('header,.intro,aside,#collection,footer')) el.inert=big;
+    get('enlarge').focus({preventScroll:true});
+  }
+  get('enlarge').onclick=expand;
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && get('viewer').classList.contains('big')) expand();
+  });
+  document.addEventListener('visibilitychange',schedule);
+  window.addEventListener('resize',schedule);
+  new ResizeObserver(schedule).observe(get('scene'));
+
+  function go(id) {
+    const hash = '#'+id;
+    if (location.hash !== hash) history.pushState(null,'',hash);
+    configure();
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',()=>{
+    if (location.hash==='#collection') return;
+    window.scrollTo(0,0);
+    if(get('viewer').classList.contains('big')) expand();
+    configure();
+  });
+  get('previous').onclick=()=>go(labs[(index+labs.length-1)%labs.length].id);
+  get('next').onclick=()=>go(labs[(index+1)%labs.length].id);
+  document.querySelector('.browse').onclick=e=>{
+    e.preventDefault();
+    get('collection').scrollIntoView({block:'start'});
+    get('cards').querySelector('[aria-current]').focus({preventScroll:true});
+  };
+
+  const notes=get('notes');
+  function link(url,title) {
+    const a=make('a',title);
+    a.href=url;
+    a.target='_blank';
+    a.rel='noopener noreferrer';
+    return a;
+  }
+  function reference(i) {
+    const h=make('h3');
+    if (i===5) {
+      h.append(link('https://0x5f37642f.com/documents/LomontInvSqrt.pdf','Fast Inverse Square Root'));
+      notes.append(h,make('p','Chris Lomont · Numerical analysis of the classic seed and the 0x5f375a86 variant.'));
+      return;
+    }
+    const s=sources[i];
+    h.append(link('https://www.youtube.com/watch?v='+s.id+'&t='+s.at+'s',s.title+' ↗'));
+    notes.append(h,make('p',[s.channel,s.published.slice(0,10),stamp(s.at)+' / '+stamp(s.seconds)].join(' · ')),make('p',s.note));
+    if(i===3) notes.append(link('https://vehicle-fundamentals.prototypeeverything.com/suspension/spring-damper/','Spring and damper guide ↗'));
+    if(i===2) notes.append(link('https://learnopengl.com/Advanced-Lighting/Parallax-Mapping','Parallax mapping reference ↗'));
+  }
+  get('explain').onclick=()=>{
+    get('dialog-title').textContent=lab.title;
+    notes.replaceChildren(make('h3','Try this'),make('p',lab.try),make('h3','How it works'),make('p',lab.idea),
+      make('code',lab.code),make('h3','Before using it in a game'),make('p',lab.limits),
+      make('h3','Implementation'),make('p',lab.files));
+    reference(lab.source);
+    dialog.showModal();
+  };
+  get('sources').onclick=()=>{
+    get('dialog-title').textContent='Sources';
+    notes.replaceChildren(make('p','Video links jump to the relevant passage. Dates follow the source metadata. The experiments are independent implementations.'));
+    for(let i=0;i<=5;i++) reference(i);
+    dialog.showModal();
+  };
+  dialog.onclose=schedule;
+  dialog.addEventListener('click',event=>{
+    if(event.target!==dialog) return;
+    const r=dialog.getBoundingClientRect();
+    if(event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) dialog.close();
+  });
+
+  // Small previews are rendered locally, one at a time, after the active lab.
+  const previews=[];
+  for(const [i,def] of labs.entries()) {
+    const card=make('a'), thumb=surface(360,210);
+    card.href='#'+def.id;
+    card.className='card';
+    const num=make('span',pad(i+1)), name=make('span',def.short||def.title);
+    num.className='index';
+    name.className='name';
+    card.append(thumb.canvas,num,name);
+    card.onclick=e=>{
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
+      e.preventDefault();
+      go(def.id);
+    };
+    get('cards').append(card);
+    previews.push(()=>{
+      const ctx=surface();
+      const preview=def===lab && !compare && def.fields.every(f=>params[f.key]===f.value)
+        ? current : scenes[def.id](defaults(def), false, true);
+      preview.paint(ctx,.82);
+      thumb.drawImage(ctx.canvas,0,0,360,210);
+    });
+  }
+  configure();
+  function thumbnail() {
+    if(previews.length) {
+      previews.shift()();
+      requestAnimationFrame(thumbnail);
+    }
+  }
+  requestAnimationFrame(()=>requestAnimationFrame(thumbnail));
+})();

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101113">
+  <meta name="description" content="Try six interactive game development experiments in your browser. Compare terrain meshes, parallax mapping, procedural textures, suspension, reflections and fast inverse square root.">
+  <title>GameTricks · QSOL-IMC</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./src/kernels.js"></script>
+  <script defer src="./src/draw.js"></script>
+  <script defer src="./src/stone.js"></script>
+  <script defer src="./src/alpine.js"></script>
+  <script defer src="./src/materials.js"></script>
+  <script defer src="./src/rig.js"></script>
+  <script defer src="./src/math.js"></script>
+  <script defer src="./src/sources.js"></script>
+  <script defer src="./src/labs.js"></script>
+  <script defer src="./src/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.8-.26.8-.56V20.5c-3.26.7-3.95-1.38-3.95-1.38-.53-1.36-1.3-1.72-1.3-1.72-1.06-.73.08-.72.08-.72 1.18.08 1.8 1.2 1.8 1.2 1.04 1.8 2.74 1.28 3.41.98.11-.76.41-1.28.75-1.57-2.6-.3-5.32-1.3-5.32-5.77 0-1.28.45-2.33 1.2-3.15-.12-.29-.52-1.49.12-3.1 0 0 .98-.32 3.2 1.2a11.1 11.1 0 0 1 5.84 0c2.22-1.52 3.2-1.2 3.2-1.2.64 1.61.24 2.81.12 3.1.75.82 1.2 1.87 1.2 3.15 0 4.48-2.73 5.46-5.34 5.75.42.37.8 1.08.8 2.19v3.28c0 .3.2.66.8.55A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.5"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+    <symbol id="split" viewBox="0 0 24 24"><path d="M8 5H3v14h5m8-14h5v14h-5M12 2v20"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></symbol>
+    <symbol id="settings" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1.3 7"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="logo" href="#alpine"><img width="32" height="34" src="./mark.svg" alt="">GameTricks</a>
+      <a class="browse" href="#collection">All labs</a>
+      <button id="sources"><svg><use href="#book"/></svg>Sources</button>
+      <a class="git" href="https://github.com/QSOLKCB/GameTricks" aria-label="GameTricks on GitHub">
+        <svg><use href="#github"/></svg><span>GitHub</span><svg><use href="#external"/></svg>
+      </a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <noscript>Enable JavaScript to run the experiments. The README also contains the source register and test instructions.</noscript>
+    <div class="intro">
+      <div class="eyebrow"><span id="number"></span><i></i><span id="category"></span></div>
+      <h1 id="title"></h1>
+      <p id="description"></p>
+      <div class="actions">
+        <button id="explain"><svg><use href="#info"/></svg>How it works</button>
+        <button class="square" id="previous" aria-label="Previous lab"><svg><use href="#left"/></svg></button>
+        <button class="square" id="next" aria-label="Next lab"><svg><use href="#right"/></svg></button>
+      </div>
+    </div>
+    <section class="desk" aria-labelledby="title">
+      <div id="viewer">
+        <div id="screen">
+          <canvas id="scene" width="1200" height="700" role="img" aria-describedby="description"></canvas>
+          <div class="tag" id="live"><b></b><span></span></div>
+          <div class="tag" id="before" hidden></div>
+          <div class="tag" id="after" hidden></div>
+          <div id="divider" hidden>
+            <input id="wipe" type="range" min="1" max="99" value="50" aria-label="Split comparison position">
+            <span><svg><use href="#left"/></svg><svg><use href="#right"/></svg></span>
+          </div>
+          <div class="tools">
+            <button class="square" id="motion" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+            <button id="compare" aria-pressed="false"><svg><use href="#split"/></svg><span>Compare</span></button>
+            <button class="square" id="enlarge" aria-label="Expand view"><svg><use href="#expand"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <aside>
+        <div class="panel-head">
+          <svg><use href="#settings"/></svg><h2>Parameters</h2>
+          <button id="clear" title="Reset parameters" aria-label="Reset parameters"><svg><use href="#reset"/></svg>Reset</button>
+        </div>
+        <div id="controls"></div>
+        <div class="readings">
+          <dl id="metrics" aria-live="polite"></dl>
+          <p id="sample" hidden></p>
+          <p id="extra" hidden></p>
+          <button id="run" hidden>Run benchmark</button>
+          <button id="tile" hidden>Save tile as PNG</button>
+          <button id="export"><svg><use href="#download"/></svg>Export result</button>
+        </div>
+      </aside>
+    </section>
+    <section id="collection" aria-labelledby="all">
+      <h2 id="all">All labs</h2>
+      <nav id="cards" aria-label="Experiments"></nav>
+    </section>
+    <footer>QSOL-IMC <i></i> GameTricks <a href="./LICENSE">Apache 2.0</a></footer>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <form method="dialog"><h2 id="dialog-title"></h2><button aria-label="Close" class="square"><svg><use href="#close"/></svg></button></form>
+    <div id="notes"></div>
+  </dialog>
+</body>
+</html>
