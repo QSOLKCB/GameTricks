@@ -1,6 +1,6 @@
 # First measurements
 
-Recorded 24 December 2026 on a Linux x86-64 test host. These observations describe these inputs and implementations. Rendering is performed by a 2D canvas, with software sampling for the two material demonstrations. No production game or GPU frame budget was measured.
+Recorded 24 December 2026 on a Linux x86-64 test host. These observations describe these inputs and implementations. The first six experiments use a 2D canvas, with software sampling for the two material demonstrations. No production game or GPU frame budget was measured.
 
 ## What changed at the defaults
 
@@ -48,4 +48,48 @@ uv run --no-project --with playwright==1.62.0 python -m playwright install chrom
 uv run --no-project --with playwright==1.62.0 python tests/browser.py
 ```
 
-The optional URL argument accepts a served subdirectory, for example `http://127.0.0.1:8000/GameTricks/` when serving the checkout’s parent. Checks cover 1440 px and 375 px viewports, all six scenes, comparison and reset, the notes, reduced motion, malformed fragment handling, the numerical benchmark, JSON downloads, settings replay and tile PNG dimensions. The viewport checks use a desktop engine at two widths. Real phone GPU and touch performance remain unmeasured.
+The optional URL argument accepts a served subdirectory, for example `http://127.0.0.1:8000/GameTricks/` when serving the checkout’s parent. Checks cover 1440 px and 375 px viewports, all eleven scenes, comparison and reset, the notes, reduced motion, malformed fragment handling, the numerical benchmark, JSON downloads, settings replay and tile PNG dimensions. The viewport checks use a desktop engine at two widths. Real phone GPU and touch performance remain unmeasured.
+
+## Visibility and cameras
+
+Measured on 24 December 2026 in headless Chromium 151.0.7922.34. The tests compare 1200 × 700 canvas pixels before the HTML controls are drawn. The temporal score uses the smaller internal image. These measurements do not establish a GPU speedup.
+
+### 07 · Which objects can the renderer skip?
+
+Of 136 cargo boxes, 25 fell outside the horizontal view and 54 were fully behind the doors. Drawing the remaining **57** produced the same pixels as drawing all 111 in-view boxes with opaque shutters. At a camera offset of 2 m, reusing the centre view’s shutter decision instead changed 72,086 pixels relative to the full draw. This is an intentional failure case. A game needs to invalidate stale visibility information as the eye or occluders move.
+
+### 08 · How much of the back wall is visible?
+
+The six openings exposed 36.41% rear wall area at the default eye point and depth, before adding the window frames. At zero depth the shader and the flat mode matched exactly. The default WebGL 2 and software images differed at 3 of 840,000 pixels. The test allows fewer than 0.1% different pixels for floating-point differences at texture boundaries. This threshold applies only to this comparison. The software path also runs when WebGL is disabled.
+
+### 09 · What do cached trees cost?
+
+At an 18 m radius, 15 of the 377 candidate trees used live meshes and 362 used cards. The count changed from 32,422 triangles to **2,014 triangle equivalents**, a 93.79% reduction. The eight cached views add 896 KiB of raw RGBA data and require 688 source triangles to bake when the cache is cold. The default scene shares one tree across every instance. A real forest may need many more atlases, more lighting variants and a way to hide changes between views. At 100 m, the scene matched the all-mesh reference pixel for pixel.
+
+### 10 · What does a bad history sample look like?
+
+Frame 15 uses eight pixels of horizontal travel per frame, a 480 × 280 output and 33,600 input colour samples per frame. We compute mean absolute error over the three 8-bit colour channels. Smaller values are better.
+
+| Reconstruction | Mean absolute error |
+| --- | ---: |
+| Single input expanded to 2 × 2 blocks | 5.760 |
+| Four phases with motion and rejection disabled | 2.188 |
+| Reject changed surfaces only | 1.370 |
+| Reproject motion and reject changed surfaces | 0.041 |
+| Same resolve with zero travel | 0.000 |
+
+The default resolve reused 99,894 samples and fell back to a current-frame block sample at 906 positions. Static recovery is exact here because four phases cover a fixed grid and the scene stays constant. The reference colours feed only the error calculation. An idealised full-resolution surface mask supplies identity and translation. The demonstration omits the cost of estimating motion and rebuilding history after a camera cut.
+
+### 11 · Does shrinking a model change its apparent size?
+
+The default reference camera lost 11,866 of 129,739 projected tool pixels behind the wall at 0.36 m. With the same world lens and a quarter-scale model, all 129,739 pixels were visible. In the independent pass, the 74° weapon lens produced 136,639 visible pixels at both scales. Changing scale alone changed zero output pixels in that pass. A 3D game must still handle collisions and world interaction independently of this visual effect.
+
+### Reproduce the software path
+
+Run the [browser suite](../tests/browser.py) normally for the default path. With Playwright and its test browser installed, disable WebGL explicitly for a second run.
+
+```sh
+GT_SOFTWARE=1 uv run --no-project --with playwright==1.62.0 python tests/browser.py
+```
+
+The browser suite checks comparison images, exercises the temporal transport controls, and reloads each of the five new experiments from its exported URL fragment to compare the resulting JSON. Bun covers geometry, ray boundaries, atlas wrapping, temporal sampling and projection separately. The shutter, room and camera tests each include 1,000 deterministic cases.

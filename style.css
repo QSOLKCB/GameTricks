@@ -195,3 +195,11 @@ dialog code { display:block; white-space:pre-wrap; color:var(--mint); background
   #viewer.stone + aside #controls { gap:10px; padding:13px 0 }
   #viewer.stone + aside .panel-head { padding:14px 0 }
 }
+@media(min-width:921px) {
+  #viewer.dense + aside .field { gap:4px }
+  #viewer.dense + aside #controls { gap:11px; padding:16px 0 }
+  #viewer.dense + aside .panel-head { padding:15px 0 }
+  #viewer.dense + aside .readings { padding-top:14px; gap:8px }
+}
+.field:has(input:disabled) { opacity:.5 }
+.field input:disabled { cursor:default }

@@ -37,3 +37,15 @@ This is a reaction compilation. Around [09:09](https://youtu.be/kxZjr8Zn9Ek?t=54
 ## Additional numerical reference → Lab 06
 
 Chris Lomont, [Fast Inverse Square Root](https://0x5f37642f.com/documents/LomontInvSqrt.pdf), compares the well-known `0x5f3759df` seed with `0x5f375a86`. The lab also explores related bit estimates for ordinary square root and reciprocal. Each method has a separate reference expression. Historical speed figures do not establish performance in a current browser.
+
+## Visibility and cameras
+
+The second set of labs returns to five passages in Mehdi MMO’s [How Games Fake Realistic Graphics](https://youtu.be/TZJhMkoKGjE). Each link goes to the relevant English caption passage. The examples, algorithms and measurements here describe the GameTricks implementations.
+
+| Lab | Passage | Experiment |
+| --- | --- | --- |
+| 07 | [01:36 · Occlusion](https://youtu.be/TZJhMkoKGjE?t=96) | Hold the door geometry constant and change the eye position. A frozen decision can incorrectly hide a newly exposed object. |
+| 08 | [10:11 · Interior mapping](https://youtu.be/TZJhMkoKGjE?t=611) | A ray through a flat opening chooses a virtual wall, floor or ceiling in a small texture atlas. |
+| 09 | [03:23 · Distant trees](https://youtu.be/TZJhMkoKGjE?t=203) | Capture several directions of one asymmetric tree and compare the nearest view with a live mesh. |
+| 10 | [08:06 · Temporal samples](https://youtu.be/TZJhMkoKGjE?t=486) and [08:57 · Ghosting](https://youtu.be/TZJhMkoKGjE?t=537) | Interleave four sample positions, track the moving object and discard stale samples from a different surface. |
+| 11 | [09:31 · Separate weapon rendering](https://youtu.be/TZJhMkoKGjE?t=571) | Test two distinct controls over visible clipping. One changes the model’s depth about the eye. The other composites a second view after drawing the wall. |
