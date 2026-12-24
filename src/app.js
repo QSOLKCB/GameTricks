@@ -14,7 +14,7 @@
   const pad = n => String(n).padStart(2,'0');
   const stamp = secs => Math.floor(secs/60)+':'+pad(secs%60);
   let lab, params, current, other, index, compare, paused, clock, last;
-  let dirty = false, frame = 0, timing = null, revision = 0;
+  let showFrame, nextTick = 0, dirty = false, frame = 0, timing = null, revision = 0;
 
   function configure() {
     const [id, query] = location.hash.slice(1).split('?');
@@ -38,9 +38,12 @@
       }
     }
     compare = args.get('compare') === 'true';
-    get('wipe').value = args.get('cut') || 50;
+    get('wipe').value = args.get('cut') || lab.cut || 50;
     clock = lab.id==='rig' ? .82 : 0;
-    paused = reduced.matches;
+    paused = reduced.matches || Boolean(lab.frames);
+    last = undefined;
+    nextTick = 0;
+    get('viewer').classList.toggle('dense',lab.fields.length>4);
     document.title = lab.title+' · GameTricks';
     get('number').textContent = 'Lab '+pad(index+1);
     for (const key of ['category','title','description']) get(key).textContent = lab[key];
@@ -100,15 +103,23 @@
         input.setAttribute('aria-valuetext',out.value);
         input.style.setProperty('--amount',(input.value-f.min)/(f.max-f.min)*100+'%');
       };
+      // Reuse the range display for animation without dispatching an input event.
+      if (lab.frames && f.key==='frame') showFrame=display;
       input.oninput = () => {
         params[f.key] = toggle ? input.checked : f.options ? input.value : input.valueAsNumber;
+        if (lab.frames) paused=true;
         display();
+        syncLens();
         updateAddress();
         invalidate();
       };
       display();
       get('controls').append(row);
     }
+    syncLens();
+  }
+  function syncLens() {
+    if(lab.id==='viewmodel') get('param-toolFov').disabled=!params.isolate;
   }
 
   function viewerControls() {
@@ -122,6 +133,7 @@
     get('compare').title = lab.compare.join(' vs ');
     get('motion').setAttribute('aria-label',paused ? 'Play':'Pause');
     get('motion').querySelector('use').setAttribute('href',paused ? '#play':'#pause');
+    get('metrics').setAttribute('aria-live',lab.frames && !paused?'off':'polite');
     get('live').hidden = split || !lab.animated;
     get('live').classList.toggle('paused',paused);
     get('live').querySelector('span').textContent = paused ? 'Paused':'Live';
@@ -141,7 +153,7 @@
   function rebuild() {
     const render = scenes[lab.id];
     current = render(params, compare && lab.overlay);
-    other = compare && !lab.overlay ? render(params,true) : null;
+    other = compare && !lab.overlay ? (current.reference || render(params,true)) : null;
     const values = current.metrics;
     get('metrics').replaceChildren();
     for(let i=0;i<values.length;i+=2) {
@@ -155,6 +167,14 @@
       get('sample').textContent='At x = '+params.x+' · Reference '+stats.exact.toPrecision(8)+
         ' · Estimate '+stats.estimate.toPrecision(8)+' · Error '+(stats.signedRelativeError*100).toPrecision(4)+'%';
     }
+    if (current.note) {
+      get('extra').hidden=false;
+      get('extra').textContent=current.note;
+      if (lab.id==='viewmodel' && other) {
+        const {hiddenPixels,projectedPixels}=other.stats;
+        get('extra').textContent+=' · Reference loss '+(100*hiddenPixels/projectedPixels).toFixed(1)+'%';
+      }
+    }
     if (current.tile) {
       get('extra').hidden = false;
       get('extra').textContent = 'Generated in '+current.stats.generationMs.toFixed(2)+' ms';
@@ -166,8 +186,16 @@
   }
   function draw(now) {
     frame = 0;
-    if (dirty) rebuild();
     const playing = lab.animated && !paused && !dialog.open && !document.hidden;
+    if (playing && lab.frames && now>=nextTick) {
+      nextTick=now+100;
+      params.frame=(params.frame+1)%lab.frames;
+      const input=get('param-frame');
+      input.value=params.frame;
+      showFrame();
+      dirty=true;
+    }
+    if (dirty) rebuild();
     if (playing && last !== undefined) clock += Math.min(.1,(now-last)/1000);
     last = playing ? now : undefined;
     current.paint(scene,clock);
@@ -194,6 +222,7 @@
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   get('export').onclick=()=>{
+    if(lab.frames) { paused=true; viewerControls(); updateAddress(); }
     if (dirty) rebuild();
     const report = {
       schema:'GameTricks/1',lab:lab.id,settings:params,replay:location.hash||'#alpine',
@@ -222,7 +251,12 @@
     get('extra').textContent='Median per 262,144 calls · Native '+timing.medianReferenceMs.toFixed(2)+
       ' ms · Estimate '+timing.medianApproximationMs.toFixed(2)+' ms';
   };
-  get('motion').onclick=()=>{ paused=!paused; viewerControls(); schedule(); };
+  get('motion').onclick=()=>{
+    paused=!paused;
+    if(lab.frames && paused) updateAddress();
+    viewerControls();
+    schedule();
+  };
   get('compare').onclick=()=>{ compare=!compare; updateAddress(); invalidate(); };
   get('wipe').oninput=()=>{ updateAddress(); viewerControls(); schedule(); };
   get('clear').onclick=()=>{
@@ -272,7 +306,7 @@
     a.rel='noopener noreferrer';
     return a;
   }
-  function reference(i) {
+  function reference(i,at) {
     const h=make('h3');
     if (i===5) {
       h.append(link('https://0x5f37642f.com/documents/LomontInvSqrt.pdf','Fast Inverse Square Root'));
@@ -280,8 +314,9 @@
       return;
     }
     const s=sources[i];
-    h.append(link('https://www.youtube.com/watch?v='+s.id+'&t='+s.at+'s',s.title+' ↗'));
-    notes.append(h,make('p',[s.channel,s.published.slice(0,10),stamp(s.at)+' / '+stamp(s.seconds)].join(' · ')),make('p',s.note));
+    at ??= s.at;
+    h.append(link('https://www.youtube.com/watch?v='+s.id+'&t='+at+'s',s.title+' ↗'));
+    notes.append(h,make('p',[s.channel,s.published.slice(0,10),stamp(at)+' / '+stamp(s.seconds)].join(' · ')),make('p',s.note));
     if(i===3) notes.append(link('https://vehicle-fundamentals.prototypeeverything.com/suspension/spring-damper/','Spring and damper guide ↗'));
     if(i===2) notes.append(link('https://learnopengl.com/Advanced-Lighting/Parallax-Mapping','Parallax mapping reference ↗'));
   }
@@ -290,7 +325,7 @@
     notes.replaceChildren(make('h3','Try this'),make('p',lab.try),make('h3','How it works'),make('p',lab.idea),
       make('code',lab.code),make('h3','Before using it in a game'),make('p',lab.limits),
       make('h3','Implementation'),make('p',lab.files));
-    reference(lab.source);
+    reference(lab.source,lab.at);
     dialog.showModal();
   };
   get('sources').onclick=()=>{
