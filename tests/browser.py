@@ -21,7 +21,8 @@ def settle(page):
 
 
 LABS = ("alpine", "relief", "texture", "rig", "probe", "maths",
-        "occlusion", "interiors", "forest", "temporal", "viewmodel")
+        "occlusion", "interiors", "forest", "temporal", "viewmodel",
+        "reflections", "baked", "ambient", "shadows", "grip")
 
 
 def compare_pixels(page):
@@ -34,12 +35,14 @@ def compare_pixels(page):
         view.paint(c,0);
         return new Uint32Array(c.getImageData(0,0,1200,700).data.buffer);
       }
-      function diff(a,b) {
+      function diff(a,b,start=0) {
         let count=0;
-        for(let i=0;i<a.length;i++) if(a[i]!==b[i]) count++;
+        for(let i=start;i<a.length;i++) if(a[i]!==b[i]) count++;
         return count;
       }
       const gap={camera:2};
+      // Bottom 140 canvas rows contain only the reflector for this camera.
+      const floor=560*1200;
       return {
         solid:diff(image('occlusion'),image('occlusion',{},true)),
         stale:diff(image('occlusion',{...gap,freeze:true}),image('occlusion',gap,true)),
@@ -48,18 +51,30 @@ def compare_pixels(page):
         mesh:diff(image('forest',{range:100}),image('forest',{},true)),
         spatial:diff(image('temporal',{blend:0}),image('temporal',{},true)),
         scale:diff(image('viewmodel'),image('viewmodel',{scale:25})),
-        shared:diff(image('viewmodel',{isolate:false}),image('viewmodel',{},true))
+        shared:diff(image('viewmodel',{isolate:false}),image('viewmodel',{},true)),
+        screen:diff(image('reflections',{fallback:false}),image('reflections',{},true)),
+        probe:diff(image('reflections',{steps:0}),image('reflections',{steps:0},true)),
+        liveOrb:diff(image('reflections'),image('reflections',{orb:-100}),floor),
+        cachedOrb:diff(image('reflections',{steps:0}),image('reflections',{steps:0,orb:-100}),floor),
+        staleMap:diff(image('baked',{lamp:-2}),image('baked',{lamp:-2},true)),
+        ambient:diff(image('ambient',{strength:0}),image('ambient',{},true)),
+        contact:diff(image('ambient'),image('ambient',{},true)),
+        hard:diff(image('shadows',{radius:0}),image('shadows',{},true)),
+        soft:diff(image('shadows'),image('shadows',{},true)),
+        axes:diff(image('grip'),image('grip',{},true))
       };
     }""")
     print("Differing pixels", checks)
-    assert checks.pop("stale") > 0
+    for key in ("stale", "probe", "liveOrb", "staleMap", "contact", "soft", "axes"):
+        assert checks.pop(key) > 0, key
     # GPU float32 can select an adjacent texel at a boundary.
     assert checks.pop("shader") < 1200 * 700 * 0.001
     assert all(value == 0 for value in checks.values()), checks
 
 
 def exercise(browser, width):
-    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce",
+                            has_touch=width == 375)
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
@@ -89,7 +104,7 @@ def exercise(browser, width):
         assert page.locator("dialog code").is_visible()
         page.locator("dialog button").click()
         page.locator("#compare").click()
-        if lab not in ("maths", "rig"):
+        if lab not in ("maths", "rig", "grip"):
             initial = int(page.locator("#wipe").input_value())
             page.locator("#wipe").focus()
             page.keyboard.press("ArrowLeft")
@@ -130,6 +145,38 @@ def exercise(browser, width):
             page.locator("#param-isolate").uncheck()
             assert page.locator("#param-toolFov").is_disabled()
             page.locator("#param-scale").press("Home")
+        if lab == "reflections":
+            page.locator("#param-mask").check()
+            page.locator("#param-steps").press("Home")
+        if lab == "baked":
+            assert page.locator("#rebake").is_disabled()
+            page.locator("#param-lamp").press("Home")
+            stale = json.loads(download(page, "#export"))
+            assert stale["measured"]["stale"] and stale["measured"]["mae"] > 10
+            page.reload()
+            page.wait_for_selector("#metrics dd")
+            assert json.loads(download(page, "#export")) == stale
+            page.locator("#rebake").click()
+            assert page.locator("#rebake").is_disabled()
+        if lab == "ambient":
+            page.locator("#param-blur").uncheck()
+            page.locator("#param-strength").press("Home")
+        if lab == "shadows":
+            page.locator("#param-radius").press("Home")
+        if lab == "grip":
+            canvas = page.locator("#scene")
+            canvas.scroll_into_view_if_needed()
+            rect = canvas.bounding_box()
+            if width == 375:
+                page.touchscreen.tap(rect["x"] + rect["width"] * 482 / 1200, rect["y"] + rect["height"] * 130 / 700)
+                assert float(page.locator("#param-longitudinal").input_value()) == 5
+                assert "longitudinal=5" in page.url
+            page.mouse.move(rect["x"] + rect["width"] * 350 / 1200, rect["y"] + rect["height"] / 2)
+            page.mouse.down()
+            page.mouse.move(rect["x"] + rect["width"] * 130 / 1200, rect["y"] + rect["height"] * 130 / 700, steps=4)
+            page.mouse.up()
+            assert float(page.locator("#param-longitudinal").input_value()) == 5
+            assert float(page.locator("#param-lateral").input_value()) == -5
         result = json.loads(download(page, "#export"))
         measured = result["measured"]
         if lab == "occlusion":
@@ -147,6 +194,20 @@ def exercise(browser, width):
         if lab == "viewmodel":
             assert result["referenceMeasurements"]["hiddenPixels"] > 0
             assert measured["hiddenPixels"] == 0
+        if lab == "reflections":
+            assert measured["hits"] == 0 and measured["probeOnly"] == measured["floorPixels"] > 0
+            assert result["referenceMeasurements"]["unfilled"] == measured["floorPixels"]
+        if lab == "baked":
+            assert measured["lampX"] == measured["storedX"] == -3
+            assert not measured["stale"] and measured["mae"] < 1 and measured["mapBytes"] == 24576
+        if lab == "ambient":
+            assert measured["peakOcclusion"] == measured["contactPixels"] == 0
+        if lab == "shadows":
+            assert measured["penumbra"] == 0 and measured["umbra"] > 0
+            assert measured == result["referenceMeasurements"]
+        if lab == "grip":
+            assert measured["fx"] > 0 > measured["fy"]
+            assert abs(measured["delivered"] - 3.6) < 1e-9 and measured["independent"] > 5
         if i >= 6:
             page.reload()
             page.wait_for_selector("#metrics dd")

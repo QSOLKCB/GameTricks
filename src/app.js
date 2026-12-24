@@ -53,6 +53,8 @@
     get('motion').hidden = !lab.animated;
     get('run').hidden = lab.id!=='maths';
     get('tile').hidden = lab.id!=='texture';
+    get('rebake').hidden = lab.id!=='baked';
+    scene.canvas.classList.toggle('interactive',lab.id==='grip');
     for (const card of get('cards').children) {
       if (card.hash === '#'+lab.id) card.setAttribute('aria-current','page');
       else card.removeAttribute('aria-current');
@@ -71,7 +73,9 @@
     history.replaceState(null,'','#'+lab.id+(args.size ? '?'+args : ''));
   }
 
+  const displays = new Map();
   function buildFields() {
+    displays.clear();
     get('controls').replaceChildren();
     for(const f of lab.fields) {
       const toggle = typeof f.value==='boolean';
@@ -103,24 +107,67 @@
         input.setAttribute('aria-valuetext',out.value);
         input.style.setProperty('--amount',(input.value-f.min)/(f.max-f.min)*100+'%');
       };
+      displays.set(f.key,display);
       // Reuse the range display for animation without dispatching an input event.
       if (lab.frames && f.key==='frame') showFrame=display;
       input.oninput = () => {
         params[f.key] = toggle ? input.checked : f.options ? input.value : input.valueAsNumber;
         if (lab.frames) paused=true;
         display();
-        syncLens();
+        syncFields();
         updateAddress();
         invalidate();
       };
       display();
       get('controls').append(row);
     }
-    syncLens();
+    syncFields();
   }
-  function syncLens() {
+  function syncFields() {
+    if(lab.id==='baked') get('rebake').disabled=params.baked===params.lamp;
     if(lab.id==='viewmodel') get('param-toolFov').disabled=!params.isolate;
   }
+
+  function setSliders(changes) {
+    for(const [key,value] of Object.entries(changes)) {
+      const input=get('param-'+key);
+      input.value=value;
+      params[key]=input.valueAsNumber;
+      displays.get(key)();
+    }
+    syncFields();
+    invalidate();
+  }
+  get('rebake').onclick=()=>{
+    setSliders({baked:params.lamp});
+    updateAddress();
+  };
+
+  // Share the same force controls with keyboard users. Commit one URL per drag.
+  function plotPoint(event,dragging) {
+    const rect=scene.canvas.getBoundingClientRect();
+    return GameTricks.gripDemand((event.clientX-rect.left)*W/rect.width,
+      (event.clientY-rect.top)*H/rect.height,dragging);
+  }
+  let plotPointer=null;
+  scene.canvas.onpointerdown=event=>{
+    if(lab.id!=='grip' || event.button!==0 || !event.isPrimary) return;
+    const demand=plotPoint(event,false);
+    if(!demand) return;
+    plotPointer=event.pointerId;
+    scene.canvas.setPointerCapture(plotPointer);
+    setSliders(demand);
+  };
+  scene.canvas.onpointermove=event=>{
+    if(lab.id==='grip' && plotPointer===event.pointerId) {
+      setSliders(plotPoint(event,true));
+    }
+  };
+  scene.canvas.onlostpointercapture=event=>{
+    if(plotPointer!==event.pointerId) return;
+    plotPointer=null;
+    if(lab.id==='grip') updateAddress();
+  };
 
   function viewerControls() {
     const split = compare && !lab.overlay;
@@ -306,7 +353,7 @@
     a.rel='noopener noreferrer';
     return a;
   }
-  function reference(i,at) {
+  function reference(i,at,forLab) {
     const h=make('h3');
     if (i===5) {
       h.append(link('https://0x5f37642f.com/documents/LomontInvSqrt.pdf','Fast Inverse Square Root'));
@@ -317,7 +364,15 @@
     at ??= s.at;
     h.append(link('https://www.youtube.com/watch?v='+s.id+'&t='+at+'s',s.title+' ↗'));
     notes.append(h,make('p',[s.channel,s.published.slice(0,10),stamp(at)+' / '+stamp(s.seconds)].join(' · ')),make('p',s.note));
-    if(i===3) notes.append(link('https://vehicle-fundamentals.prototypeeverything.com/suspension/spring-damper/','Spring and damper guide ↗'));
+    if(i===3) {
+      const guide='https://vehicle-fundamentals.prototypeeverything.com/';
+      if(forLab!=='grip') notes.append(link(guide+'suspension/spring-damper/','Spring and damper guide ↗'));
+      if(forLab!=='rig') {
+        const paragraph=make('p');
+        paragraph.append(link(guide+'assists/anti-lock/','Combined tyre forces and braking ↗'));
+        notes.append(paragraph);
+      }
+    }
     if(i===2) notes.append(link('https://learnopengl.com/Advanced-Lighting/Parallax-Mapping','Parallax mapping reference ↗'));
   }
   get('explain').onclick=()=>{
@@ -325,7 +380,7 @@
     notes.replaceChildren(make('h3','Try this'),make('p',lab.try),make('h3','How it works'),make('p',lab.idea),
       make('code',lab.code),make('h3','Before using it in a game'),make('p',lab.limits),
       make('h3','Implementation'),make('p',lab.files));
-    reference(lab.source,lab.at);
+    if(lab.source!=null) reference(lab.source,lab.at,lab.id);
     dialog.showModal();
   };
   get('sources').onclick=()=>{

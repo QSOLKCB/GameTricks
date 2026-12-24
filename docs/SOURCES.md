@@ -49,3 +49,13 @@ The second set of labs returns to five passages in Mehdi MMO’s [How Games Fake
 | 09 | [03:23 · Distant trees](https://youtu.be/TZJhMkoKGjE?t=203) | Capture several directions of one asymmetric tree and compare the nearest view with a live mesh. |
 | 10 | [08:06 · Temporal samples](https://youtu.be/TZJhMkoKGjE?t=486) and [08:57 · Ghosting](https://youtu.be/TZJhMkoKGjE?t=537) | Interleave four sample positions, track the moving object and discard stale samples from a different surface. |
 | 11 | [09:31 · Separate weapon rendering](https://youtu.be/TZJhMkoKGjE?t=571) | Test two distinct controls over visible clipping. One changes the model’s depth about the eye. The other composites a second view after drawing the wall. |
+
+## Lighting and tyre grip
+
+| Lab | Starting point | What the lab adds |
+| --- | --- | --- |
+| 12 | Mehdi MMO on [screen-space rays at 06:41](https://youtu.be/TZJhMkoKGjE?t=401) and [probe fallback at 06:52](https://youtu.be/TZJhMkoKGjE?t=412) | A horizontal reflector lets us trace one depth column per pixel. A static forward view supplies the missing directions. Its lack of a moving orb makes stale data easy to spot. |
+| 13 | Mehdi MMO on [baked illumination at 04:07](https://youtu.be/TZJhMkoKGjE?t=247) | Two independent surface grids let us score resolution error and stale lighting separately. |
+| 14 | Mehdi MMO on [ambient occlusion at 09:46](https://youtu.be/TZJhMkoKGjE?t=586) | A staircase isolates contact detail. The controls expose the effects of bias, radius, sampling and filtering. |
+| 15 | Original companion experiment to Lab 14 | A separate direct light experiment measures how much of a disc each receiver sees. The ambient occlusion passage concerns a different source of shading. |
+| 16 | PrototypeEverything introduces [tyre forces at 01:00](https://youtu.be/iYLAKpM1B2Y?t=60). The Vehicle Fundamentals [braking chapter](https://vehicle-fundamentals.prototypeeverything.com/assists/anti-lock/) discusses combined grip. | Compare two independent clamps with a radial clamp on a single contact patch. The input is a force request, with no brake controller or slip solver. |
