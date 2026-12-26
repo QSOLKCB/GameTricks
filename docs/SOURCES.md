@@ -59,3 +59,15 @@ The second set of labs returns to five passages in Mehdi MMO’s [How Games Fake
 | 14 | Mehdi MMO on [ambient occlusion at 09:46](https://youtu.be/TZJhMkoKGjE?t=586) | A staircase isolates contact detail. The controls expose the effects of bias, radius, sampling and filtering. |
 | 15 | Original companion experiment to Lab 14 | A separate direct light experiment measures how much of a disc each receiver sees. The ambient occlusion passage concerns a different source of shading. |
 | 16 | PrototypeEverything introduces [tyre forces at 01:00](https://youtu.be/iYLAKpM1B2Y?t=60). The Vehicle Fundamentals [braking chapter](https://vehicle-fundamentals.prototypeeverything.com/assists/anti-lock/) discusses combined grip. | Compare two independent clamps with a radial clamp on a single contact patch. The input is a force request, with no brake controller or slip solver. |
+
+## Shadows and braking
+
+The following references informed the 26 December 2026 experiments. The scenes, parameter choices and measurements belong to GameTricks.
+
+| Lab | Reading | Scope |
+| --- | --- | --- |
+| 17 | [Physically Based Rendering, 4th ed., Transmittance](https://pbr-book.org/4ed/Volume_Scattering/Transmittance) | The hall uses exponential attenuation along the camera and sunlight paths. Aperture visibility and a fixed warm tint make the single-scattering contribution easy to isolate. |
+| 18 | [Microsoft, Cascaded Shadow Maps](https://learn.microsoft.com/windows/win32/dxtecharts/cascaded-shadow-maps) | The road uses one light map per camera depth range. Restricting the receiver to a plane makes the reference test against each casting box tractable. |
+| 19 | [AMD, FidelityFX Denoiser](https://github.com/GPUOpen-Effects/FidelityFX-Denoiser) | The shadow denoising discussion motivates testing noisy visibility history. The lab implements a small independent average with known motion and a centre-ray check. |
+| 20 | PrototypeEverything at [00:58](https://youtu.be/iYLAKpM1B2Y?t=58) and [Weight transfer and wheel load](https://vehicle-fundamentals.prototypeeverything.com/suspension/wheel-load/) | The load transfer is prescribed analytically. Lab 04 supplies a single vertical disturbance and Lab 16 limits the resulting tyre forces. |
+| 21 | PrototypeEverything at [01:08](https://youtu.be/iYLAKpM1B2Y?t=68) and [Anti-lock brakes](https://vehicle-fundamentals.prototypeeverything.com/assists/anti-lock/) | The lab tests a pressure controller with two slip thresholds against the same pedal ramp. The chosen force curve, controller timings and stopping distances are illustrative. |

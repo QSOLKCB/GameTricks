@@ -219,6 +219,77 @@
       code:'limit = μ × Fz\ndemand = hypot(Fx, Fy)\nscale = demand > limit ? limit / demand : 1\nforce = scale × (Fx, Fy)',
       limits:'One ideal contact patch with fixed normal load and equal grip in every direction. This game model omits slip curves, load transfer, temperature and wheel dynamics. All forces use kN. Zero demand is idle.',
       files:'grip.js', source:3, at:60
+    },
+    {
+      id:'volume', title:'Volumetric lighting', category:'Lighting',
+      description:'Send sunlight through the station windows and see how dust reveals its path through the hall.',
+      alt:'Golden shafts of sunlight fall through tall windows towards a tiled floor and a station clock.',
+      compare:['Uniform fog','Light shafts'],
+      fields:[slider('density','Extinction',.06,0,.2,.005,' m⁻¹'),slider('angle','Sun slope',33,10,65,1,'°'),
+        slider('width','Window width',1.55,0,2.8,.05,' m'),slider('steps','Ray steps',40,4,64,4),
+        toggle('jitter','Jitter samples',true),toggle('only','Shafts only')],
+      try:'Compare the bright patches on the floor with the air above them. Set four steps and disable jitter to see bands. Close the windows or remove the dust to make the shafts disappear.',
+      idea:'Stop each camera ray at the first wall, floor or ceiling. At each step, project towards the sun and check whether the ray passes through a window. Attenuate the incoming light along that path and the scattered light on its way to the eye. Jitter shifts the sample within each interval.',
+      code:'T(d) = exp(−extinction × d)\nweight = T(start) × (1 − T(stepLength))\nscatter += weight × throughWindow × T(toWindow)',
+      limits:'A 600 × 350 single-scattering model with uniform density and stylised colours. The angle sets the slope in the cross-section. Both views include lit surfaces and uniform haze. Mean scatter measures the additional ray contribution before tinting.',
+      files:'volume.js', reading:['Transmittance · Physically Based Rendering','https://pbr-book.org/4ed/Volume_Scattering/Transmittance']
+    },
+    {
+      id:'cascades', title:'Cascaded shadow maps', short:'Shadow cascades', category:'Lighting',
+      description:'Split a desert road into depth ranges and trade shadow memory for sharper edges near the camera.',
+      alt:'A sunlit desert viaduct with a series of towers casting diagonal shadows across a road.',
+      compare:['One map','Test maps'],
+      fields:[slider('count','Cascades',3,1,4,1),
+        select('size','Resolution per map','128',{'32':'32 × 32','64':'64 × 64','128':'128 × 128','256':'256 × 256'}),
+        slider('blend','Logarithmic spacing',75,0,100,1,'%'),slider('sun','Sideways slope',1.25,.25,2.5,.05),
+        toggle('filter','Filter four taps'),toggle('tint','Show cascade bands')],
+      try:'Enable Compare. Watch the thin posts nearest the camera, then toggle the coloured bands and shift the splits. Compare four 64 × 64 maps against your recorded result for one 128 × 128 map at equal memory.',
+      idea:'Split camera depth from 5 to 85 metres. Fit an orthographic light map to each slice of the ground. Store the highest box intersection per light ray, including shadows cast into the slice. Choose a map by camera depth. The filter interpolates four depth comparisons.',
+      code:'split = mix(linearDepth, logDepth, spacing)\nlightUV = groundXZ − height × sunSlope\nblocked = mapDepth(lightUV) > receiverHeight',
+      limits:'Only the road plane receives mapped shadows. The score compares fractional shadow with exact box intersections across the floor before drawing the towers. Near error covers depths below 15 m. The reference uses one map of the selected resolution. Each additional map costs the same float32 storage. This demonstration uses hard splits without seam blending.',
+      files:'cascades.js', reading:['Cascaded shadow maps · Microsoft','https://learn.microsoft.com/windows/win32/dxtecharts/cascaded-shadow-maps']
+    },
+    {
+      id:'reuse', title:'Temporal shadow reuse', short:'Shadow reuse', category:'Sampling', animated:true, frames:80,
+      description:'Follow an aircraft across the deck and reuse earlier shadow samples without leaving a trail.',
+      alt:'An orange aircraft moving above a striped landing deck with a soft, sampled shadow.',
+      compare:['Fresh sample','With history'],
+      fields:[slider('frame','Frame',4,0,79,1),slider('history','Frames to average',8,1,12,1),
+        slider('travel','Travel amplitude',126,0,150,1,' px'),slider('radius','Blur radius',10,0,16,1,' px'),
+        toggle('motion','Follow shadow',true),toggle('reject','Reject changes',true),toggle('only','Shadow only')],
+      try:'Press Play with Compare on. Disable Follow shadow and Reject changes to see trails. Enable rejection to remove old samples where the centre ray changed. Then follow the moving shadow. Set one frame to check the fresh sample.',
+      idea:'Each frame samples one direction on a disc per shadow candidate. Average the new binary mask with earlier masks. Shift the lookup by the known displacement of the shadow, discard out-of-frame history and optionally reject a change in the central hard shadow. Scrubbing reconstructs missing history deterministically.',
+      code:'oldX = x + oldCentre − currentCentre\nvalid = inBounds(oldX) && sameCentreRay\nshadow = mean(current, validHistory)',
+      limits:'Mean absolute mask error is measured over the 480 × 280 deck before painting the aircraft, against a separate 96-direction estimate. The shadow translates by whole pixels. Centre-ray rejection can miss changes within a soft edge. The cache and scoring pass also cost time.',
+      files:'reuse.js · studio.js', reading:['Shadow denoising · AMD FidelityFX','https://github.com/GPUOpen-Effects/FidelityFX-Denoiser']
+    },
+    {
+      id:'loads', title:'Dynamic tyre loads', category:'Vehicle physics', overlay:true, animated:true, frames:81,
+      description:'Brake into a bend and watch a bump change how much force each tyre can deliver.',
+      alt:'A plan view of a racing car with four changing wheel loads above a force trace.',
+      compare:['Fixed loads','Dynamic loads'],
+      fields:[slider('frame','Frame',15,0,80,1),slider('brake','Peak braking',.7,0,1,.05,' g'),
+        slider('turn','Peak turn',.8,-1.2,1.2,.05,' g'),slider('bump','Front-left bump',8,0,12,1,' cm'),
+        slider('damping','Damping ratio',.32,0,1.5,.01),slider('mu','Friction coefficient',.95,0,1.4,.01)],
+      try:'Play the four-second manoeuvre. Compare adds amber marks for fixed loads. Coral bars show tyres that cannot meet demand. Set the bump to zero, reverse the turn, then restore the bump and inspect frames 12–22.',
+      idea:'Braking moves support towards the front. A positive turn loads the left tyres. Divide roll transfer equally between axles, limit it at wheel lift and add the front-left suspension response from Lab 04. Give all four tyres equal force requests and run the Lab 16 friction circle separately at each contact.',
+      code:'frontShift = weight × brakingG × height / wheelbase\nsideShift = weight × turnG × height / track\ngrip[i] = μ × max(0, load[i])',
+      limits:'A prescribed manoeuvre for a 1,280 kg car with a 0.54 m centre height, 2.65 m wheelbase and 1.58 m track. Flat-road transfer preserves total load. An independent 320 kg corner adds a vertical force at the bump. Actual tyre forces do not feed back into the requested accelerations. The scrubber advances 0.05 simulated seconds per frame on a 240 Hz suspension trace.',
+      files:'vehicle.js · wheels.js · kernels.js · grip.js', source:3, at:58
+    },
+    {
+      id:'abs', title:'Anti-lock braking', short:'ABS braking', category:'Vehicle physics', overlay:true, animated:true, frames:101,
+      description:'Watch the brake pressure cycle and compare wheel lock and stopping distance on the same surface.',
+      alt:'An overhead braking test with a lime racing car, an optional amber control car and a wheel-slip graph.',
+      compare:['Pedal only','ABS'],
+      fields:[slider('frame','Replay',40,0,100,1,'%'),slider('speed','Initial speed',100,30,130,5,' km/h'),
+        slider('pedal','Brake pedal',100,0,100,5,'%'),slider('mu','Peak friction',.9,.25,1.2,.05),
+        slider('target','Slip target',.15,.06,.4,.01)],
+      try:'Enable Compare and play the stop. The dashed amber line shows unassisted slip. Lower the pedal to 25% on the default surface to see when the controller stays idle. Try zero pedal to check the 20-second cutoff.',
+      idea:'Integrate vehicle speed and wheel rotation every millisecond. Tyre force rises to a peak at 15% slip and falls to 64% of peak at lock. Every 10 ms, release pressure above the target plus 0.03 or rebuild it below the target minus 0.03. The second car uses the same pedal ramp without modulation.',
+      code:'slip = clamp(1 − wheelSpeed × radius / speed, 0, 1)\nforce = μ × load × gripCurve(slip)\nangularAcceleration = (force × radius − brakeTorque) / inertia',
+      limits:'A game model for a 320 kg corner with a fixed load, synthetic tyre curve and known vehicle speed. The controller stops modulating below 1.5 m/s. Lock time counts slip of at least 99%. A run still moving after 20 s reports distance travelled. Replay percentage spans the longer run. These are simulation results only.',
+      files:'vehicle.js · wheels.js', source:3, at:68
     }
   ];
 })();
