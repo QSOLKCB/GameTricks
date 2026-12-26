@@ -49,6 +49,8 @@
     for (const key of ['category','title','description']) get(key).textContent = lab[key];
     get('scene').setAttribute('aria-label',lab.alt);
     get('viewer').classList.toggle('chart',Boolean(lab.overlay));
+    // Keep the playback badge off chart labels at narrow widths.
+    get(lab.overlay?'compare':'scene').after(get('live'));
     get('viewer').classList.toggle('stone',lab.id==='texture');
     get('motion').hidden = !lab.animated;
     get('run').hidden = lab.id!=='maths';
@@ -217,6 +219,12 @@
     if (current.note) {
       get('extra').hidden=false;
       get('extra').textContent=current.note;
+      if (lab.id==='cascades' && other) {
+        get('extra').textContent+=' · One map near error '+(100*other.stats.nearMae).toFixed(2)+'%';
+      }
+      if (lab.id==='reuse' && other) {
+        get('extra').textContent+=' · Fresh mask error '+(100*other.stats.mae).toFixed(2)+'%';
+      }
       if (lab.id==='viewmodel' && other) {
         const {hiddenPixels,projectedPixels}=other.stats;
         get('extra').textContent+=' · Reference loss '+(100*hiddenPixels/projectedPixels).toFixed(1)+'%';
@@ -366,14 +374,24 @@
     notes.append(h,make('p',[s.channel,s.published.slice(0,10),stamp(at)+' / '+stamp(s.seconds)].join(' · ')),make('p',s.note));
     if(i===3) {
       const guide='https://vehicle-fundamentals.prototypeeverything.com/';
-      if(forLab!=='grip') notes.append(link(guide+'suspension/spring-damper/','Spring and damper guide ↗'));
-      if(forLab!=='rig') {
+      for(const [id,path,title] of [
+        ['rig','suspension/spring-damper/','Spring and damper guide'],
+        ['loads','suspension/wheel-load/','Weight transfer and wheel load'],
+        ['abs','assists/anti-lock/','Anti-lock brakes and combined tyre forces']
+      ]) {
+        if(forLab && id!==(forLab==='grip'?'abs':forLab)) continue;
         const paragraph=make('p');
-        paragraph.append(link(guide+'assists/anti-lock/','Combined tyre forces and braking ↗'));
+        paragraph.append(link(guide+path,title+' ↗'));
         notes.append(paragraph);
       }
     }
     if(i===2) notes.append(link('https://learnopengl.com/Advanced-Lighting/Parallax-Mapping','Parallax mapping reference ↗'));
+  }
+  function reading(def) {
+    if(!def.reading) return;
+    const title=make('h3');
+    title.append(link(def.reading[1],def.reading[0]+' ↗'));
+    notes.append(title);
   }
   get('explain').onclick=()=>{
     get('dialog-title').textContent=lab.title;
@@ -381,12 +399,14 @@
       make('code',lab.code),make('h3','Before using it in a game'),make('p',lab.limits),
       make('h3','Implementation'),make('p',lab.files));
     if(lab.source!=null) reference(lab.source,lab.at,lab.id);
+    reading(lab);
     dialog.showModal();
   };
   get('sources').onclick=()=>{
     get('dialog-title').textContent='Sources';
     notes.replaceChildren(make('p','Video links jump to the relevant passage. Dates follow the source metadata. The experiments are independent implementations.'));
     for(let i=0;i<=5;i++) reference(i);
+    labs.forEach(reading);
     dialog.showModal();
   };
   dialog.onclose=schedule;

@@ -48,7 +48,7 @@ uv run --no-project --with playwright==1.62.0 python -m playwright install chrom
 uv run --no-project --with playwright==1.62.0 python tests/browser.py
 ```
 
-The optional URL argument accepts a served subdirectory, for example `http://127.0.0.1:8000/GameTricks/` when serving the checkout’s parent. Checks cover 1440 px and 375 px viewports, all sixteen scenes, comparison and reset, the notes, reduced motion, malformed fragment handling, the numerical benchmark, JSON downloads, settings replay and tile PNG dimensions. The viewport checks use a desktop engine at two widths. Real phone GPU and touch performance remain unmeasured.
+The optional URL argument accepts a served subdirectory, for example `http://127.0.0.1:8000/GameTricks/` when serving the checkout’s parent. Checks cover 1440 px and 375 px viewports, all 21 scenes, comparison and reset, the notes, reduced motion, malformed fragment handling, the numerical benchmark, JSON downloads, settings replay and tile PNG dimensions. The viewport checks use a desktop engine at two widths. Real phone GPU and touch performance remain unmeasured.
 
 ## Visibility and cameras
 
@@ -92,7 +92,7 @@ Run the [browser suite](../tests/browser.py) normally for the default path. With
 GT_SOFTWARE=1 uv run --no-project --with playwright==1.62.0 python tests/browser.py
 ```
 
-The browser suite checks comparison images, exercises the temporal transport controls, and reloads each of Labs 07–16 from its exported URL fragment to compare the resulting JSON. Bun covers geometry, ray boundaries, atlas wrapping, temporal sampling and projection separately. The shutter, room and camera tests each include 1,000 deterministic cases.
+The browser suite checks comparison images, exercises the temporal transport controls, and reloads each of Labs 07–21 from its exported URL fragment to compare the resulting JSON. Bun covers geometry, ray boundaries, atlas wrapping, temporal sampling and projection separately. The shutter, room and camera tests each include 1,000 deterministic cases.
 
 ## Lighting and tyre grip
 
@@ -133,3 +133,55 @@ With a 1.3 m emitter radius and 24 light samples, the number of partially lit fl
 ### 16 · Can two legal force components exceed one tyre’s grip?
 
 The default contact load is 4 kN and the coefficient is 0.9. A request for 4 kN of braking and 3 kN to the right has magnitude 5 kN. Independent clamps give (−3.6, 3) kN, or **4.686 kN** combined. The shared 3.6 kN limit scales both requests by 0.72, giving (−2.88, 2.16) kN. With no load, the tyre delivers no force. The Bun suite checks magnitude and direction on 1,000 seeded inputs. This idealised limiter does not predict real vehicle behaviour.
+
+## Shadows and braking
+
+Measured on 26 December 2026 in headless Chromium 151.0.7922.34 using the defaults unless indicated. The rendering experiments use software buffers. Their reference passes, history reconstruction and scoring all add work. These results measure the images and the simulated motion, with no GPU performance claim.
+
+### 17 · When do light shafts disappear?
+
+At 0.06 m⁻¹ extinction, the hall transmitted a mean 44.26% of the light from its surfaces. At 40 steps per pixel, the additional single-scattering contribution averaged 0.1023 before tinting. Four steps cut the number of window tests from 8,400,000 to 840,000 and gave a similar mean of 0.1030. Switch off jitter to see the sampling bands that an average conceals. Closing the windows removed the shafts. Setting extinction to zero removed both the shafts and attenuation. Each of those settings matched its own uniform-fog reference pixel for pixel.
+
+### 18 · What can a fixed depth-map budget buy?
+
+The default 75% logarithmic weighting places the three depth ranges between 5, 17.56, 39.38 and 85 metres. Error is the mean absolute difference between the shadow value and exact binary box visibility on the ground before the towers are composited. The near region covers 90,000 pixels of the 132,600-pixel floor.
+
+| Maps | Raw depth | Near error below 15 m | Entire floor error |
+| --- | ---: | ---: | ---: |
+| 1 × 128² | 64 KiB | 10.60% | 8.14% |
+| 4 × 64² | 64 KiB | 2.67% | 2.45% |
+| 3 × 128² | 192 KiB | 1.61% | 1.47% |
+| 3 × 128² with four-tap filtering | 192 KiB | 2.34% | 2.09% |
+
+The first two rows hold storage constant. The interactive divider instead holds resolution per map constant. Filtering smooths jagged edges while increasing error against this hard-shadow target.
+
+### 19 · When does history make a shadow worse?
+
+Frame 4 uses a 10 px disc radius, 126 px travel amplitude and a 480 × 280 receiver. We compare the estimated shadow mask with a separate estimate using 96 disc directions. The score includes the whole deck before drawing the aircraft.
+
+| Visibility estimate | Mean absolute mask error |
+| --- | ---: |
+| Fresh sample | 2.13% |
+| Eight frames, stationary lookups and no rejection | 3.36% |
+| Eight frames, stationary lookups with centre-ray rejection | 2.03% |
+| Eight frames following the shadow with rejection | 0.72% |
+
+Stationary rejection discarded 38,970 samples. Following the shadow instead moved 76,440 history lookups outside the view and reused 864,360. The centre ray then agreed for all in-bounds samples because the silhouette translates rigidly in whole pixels. Setting the radius to zero reproduced the current hard shadow exactly. The 80-frame loop can reconstruct its history even when scrubbing across frame zero.
+
+### 20 · How much grip can a lightly loaded tyre deliver?
+
+At frame 15 (0.75 s), the four normal loads were 6.26, 2.85, 3.43 and 1.06 kN in front-left, front-right, rear-left and rear-right order. With equal demands and a friction coefficient of 0.95, the four tyres delivered 9.31 kN of the requested 11.20 kN. The fixed-load comparison delivered the full request.
+
+At frame 18 (0.90 s), the front-left tyre carried 2.70 kN with the bump and 5.61 kN on a flat road. Total force delivered rose from 8.72 to 9.34 kN when the bump was removed. The prescribed load transfer preserves total flat-road support. The suspension disturbance adds vertical acceleration independently. No force is redistributed to another wheel when a tyre saturates.
+
+### 21 · Does pressure modulation help this tyre model?
+
+The test starts at 100 km/h with peak friction 0.9. The wheel radius is 0.32 m, rotational inertia is 1.2 kg·m² and maximum brake torque is 2,200 N·m. Both runs ramp pressure up at four full scales per second. The controller checks slip every 10 ms and releases pressure at nine full scales per second. The integrator uses 1 ms steps.
+
+| Test | Distance | Stop time | Time at ≥99% slip |
+| --- | ---: | ---: | ---: |
+| Full pedal, unassisted | 68.22 m | 4.913 s | 4.680 s |
+| Full pedal, ABS at 15% slip target | 56.78 m | 4.036 s | 0.235 s |
+| Quarter pedal, either mode | 75.55 m | 5.397 s | 0.009 s |
+
+The controller released pressure 29 times in the full-pedal run. Halving the integration step gave 56.72 m with the same 10 ms control interval. A zero pedal produced 555.56 m of coasting by the 20 s cutoff. The UI labels unfinished runs by elapsed time. These figures belong to a synthetic fixed-load game model with known vehicle speed and no aerodynamic drag. They cannot predict real stopping distances.

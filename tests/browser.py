@@ -22,7 +22,8 @@ def settle(page):
 
 LABS = ("alpine", "relief", "texture", "rig", "probe", "maths",
         "occlusion", "interiors", "forest", "temporal", "viewmodel",
-        "reflections", "baked", "ambient", "shadows", "grip")
+        "reflections", "baked", "ambient", "shadows", "grip",
+        "volume", "cascades", "reuse", "loads", "abs")
 
 
 def compare_pixels(page):
@@ -61,11 +62,22 @@ def compare_pixels(page):
         contact:diff(image('ambient'),image('ambient',{},true)),
         hard:diff(image('shadows',{radius:0}),image('shadows',{},true)),
         soft:diff(image('shadows'),image('shadows',{},true)),
-        axes:diff(image('grip'),image('grip',{},true))
+        axes:diff(image('grip'),image('grip',{},true)),
+        noDust:diff(image('volume',{density:0}),image('volume',{density:0},true)),
+        shuttered:diff(image('volume',{width:0}),image('volume',{width:0},true)),
+        beams:diff(image('volume'),image('volume',{},true)),
+        single:diff(image('cascades',{count:1}),image('cascades',{},true)),
+        split:diff(image('cascades'),image('cascades',{},true)),
+        fresh:diff(image('reuse',{history:1}),image('reuse',{},true)),
+        accumulated:diff(image('reuse'),image('reuse',{},true)),
+        hardReuse:diff(image('reuse',{radius:0}),image('reuse',{radius:0},true)),
+        corner:diff(image('loads'),image('loads',{},true)),
+        brake:diff(image('abs'),image('abs',{},true))
       };
     }""")
     print("Differing pixels", checks)
-    for key in ("stale", "probe", "liveOrb", "staleMap", "contact", "soft", "axes"):
+    for key in ("stale", "probe", "liveOrb", "staleMap", "contact", "soft", "axes",
+                "beams", "split", "accumulated", "corner", "brake"):
         assert checks.pop(key) > 0, key
     # GPU float32 can select an adjacent texel at a boundary.
     assert checks.pop("shader") < 1200 * 700 * 0.001
@@ -104,7 +116,7 @@ def exercise(browser, width):
         assert page.locator("dialog code").is_visible()
         page.locator("dialog button").click()
         page.locator("#compare").click()
-        if lab not in ("maths", "rig", "grip"):
+        if lab not in ("maths", "rig", "grip", "loads", "abs"):
             initial = int(page.locator("#wipe").input_value())
             page.locator("#wipe").focus()
             page.keyboard.press("ArrowLeft")
@@ -177,6 +189,33 @@ def exercise(browser, width):
             page.mouse.up()
             assert float(page.locator("#param-longitudinal").input_value()) == 5
             assert float(page.locator("#param-lateral").input_value()) == -5
+        if lab == "volume":
+            default_volume = json.loads(download(page, "#export"))["measured"]
+            assert 0.4 < default_volume["meanTransmission"] < 0.5
+            assert default_volume["meanScatter"] > 0
+            page.locator("#param-only").check()
+            page.locator("#param-width").press("Home")
+        if lab == "cascades":
+            page.locator("#param-count").press("End")
+            page.locator("#param-size").select_option("64")
+            page.locator("#param-tint").check()
+        if lab in ("reuse", "loads", "abs"):
+            initial_frame = page.locator("#param-frame").input_value()
+            page.locator("#motion").click()
+            page.wait_for_function("n => document.querySelector('#param-frame').value !== n", arg=initial_frame)
+            page.locator("#motion").click()
+            if lab == "reuse":
+                page.locator("#param-frame").press("Home")
+                tracked = json.loads(download(page, "#export"))
+                assert tracked["measured"]["mae"] < tracked["referenceMeasurements"]["mae"]
+                page.locator("#param-motion").uncheck()
+            else:
+                page.locator("#param-frame").press("End")
+        if lab == "abs":
+            stopped = json.loads(download(page, "#export"))["measured"]
+            assert stopped["speedKmh"] == 0
+            assert stopped["assisted"]["distanceM"] < stopped["unassisted"]["distanceM"]
+            page.locator("#param-pedal").press("Home")
         result = json.loads(download(page, "#export"))
         measured = result["measured"]
         if lab == "occlusion":
@@ -208,6 +247,21 @@ def exercise(browser, width):
         if lab == "grip":
             assert measured["fx"] > 0 > measured["fy"]
             assert abs(measured["delivered"] - 3.6) < 1e-9 and measured["independent"] > 5
+        if lab == "volume":
+            assert measured["meanScatter"] == 0 and 0 < measured["meanTransmission"] < 1
+        if lab == "cascades":
+            assert len(measured["splits"]) == 5 and measured["mapBytes"] == 4*64*64*4
+            assert measured["nearMae"] < result["referenceMeasurements"]["nearMae"]
+        if lab == "reuse":
+            assert measured["frame"] == 0 and measured["rejected"] > 0
+            assert measured["mae"] > tracked["measured"]["mae"]
+            assert measured["rejected"] + measured["reused"] + measured["outside"] == 7*480*280
+        if lab == "loads":
+            assert measured["timeS"] == 4 and len(measured["loadKN"]) == 4
+            assert measured["requestedKN"] == measured["deliveredKN"] == 0
+        if lab == "abs":
+            assert not measured["assisted"]["stopped"] and measured["assisted"]["durationS"] == 20
+            assert measured["assisted"] == measured["unassisted"]
         if i >= 6:
             page.reload()
             page.wait_for_selector("#metrics dd")

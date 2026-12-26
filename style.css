@@ -187,6 +187,7 @@ dialog code { display:block; white-space:pre-wrap; color:var(--mint); background
 #viewer.chart .tools { position:static; padding:10px 14px; background:#151820 }
 #viewer.big.chart #screen { width:min(100vw,calc((100dvh - 60px)*12 / 7)) }
 #viewer.chart { background:#151820 }
+#viewer.chart #live { position:static; box-shadow:none }
 #viewer.stone:not(.big) #screen { height:100% }
 #viewer.stone:not(.big) #scene { height:100%; object-fit:cover }
 #sample { overflow-wrap:anywhere }

@@ -10,7 +10,7 @@ import '../src/labs.js';
 const { ridgeGrid, parallax, reflection, suspension, stone, periodicNoise, methods, estimate, sweep, labs, sources } = GameTricks;
 
 test('all five video records lead to a registered lab and every source is reachable', () => {
-  expect(new Set(labs.map(l=>l.id)).size).toBe(16);
+  expect(new Set(labs.map(l=>l.id)).size).toBe(21);
   expect(new Set(sources.map(s=>s.id)).size).toBe(5);
   for (const [i,s] of sources.entries()) {
     expect(labs.find(l=>l.id===s.lab).source).toBe(i);
