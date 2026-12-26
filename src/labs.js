@@ -290,6 +290,76 @@
       code:'slip = clamp(1 − wheelSpeed × radius / speed, 0, 1)\nforce = μ × load × gripCurve(slip)\nangularAcceleration = (force × radius − brakeTorque) / inertia',
       limits:'A game model for a 320 kg corner with a fixed load, synthetic tyre curve and known vehicle speed. The controller stops modulating below 1.5 m/s. Lock time counts slip of at least 99%. A run still moving after 20 s reports distance travelled. Replay percentage spans the longer run. These are simulation results only.',
       files:'vehicle.js · wheels.js', source:3, at:68
+    },
+    {
+      id:'stable', title:'Stabilised shadow cascades', short:'Stable cascades', category:'Lighting', animated:true, frames:64,
+      description:'Pan across the viaduct and pin each shadow grid to the world to stop its edges crawling.',
+      alt:'A violet road at dusk with neon pillars casting shadows towards the viewer.',
+      compare:['Free grid','Snapped grid'],
+      fields:[slider('frame','Frame',3,0,63,1),slider('travel','Pan amplitude',.85,0,1.4,.05,' m'),
+        slider('count','Cascades',3,1,4,1),select('size','Map per slice','128',{'32':'32 × 32','64':'64 × 64','128':'128 × 128','256':'256 × 256'}),
+        toggle('filter','Filter four taps'),toggle('mask','Highlight changes')],
+      try:'Press Play with Compare and Highlight changes enabled. Amber marks shadow values that changed at the same road position. Scrub frames 1–4 to cross a texel boundary. Set Pan amplitude to zero as a control.',
+      idea:'Both views use Lab 18’s fixed depth splits. The free grid follows every fraction of camera travel. The stabilised view rounds each slice centre to a whole texel in light space. The crop can move while the samples on the ground stay aligned.',
+      code:'step = sliceWidth / (resolution − 2)\ncentre = round(cameraX / step) × step\nshimmer = mean(abs(shadowNow(world) − shadowBefore(world)))',
+      limits:'The eye only moves sideways. Fixed orientation, light and slice sizes allow one-axis snapping. The score covers the floor seen in both frames before drawing pillars. Changed counts differences greater than 1/255. Stable edges can still be jagged or misplaced. Highlight mode removes the pillars so you can see the scored surface.',
+      files:'stable.js · cascades.js', reading:['Moving the light in texel-sized increments · Microsoft','https://learn.microsoft.com/en-us/windows/win32/dxtecharts/common-techniques-to-improve-shadow-depth-maps#moving-the-light-in-texel-sized-increments']
+    },
+    {
+      id:'contact', title:'Contact shadows', category:'Lighting',
+      description:'Trace short rays under a rover and check where the visible depth buffer misses a wheel or invents a shadow.',
+      alt:'A six-wheel inspection rover on a gridded pad with amber safety stripes.',
+      compare:['No contacts','Screen trace'],
+      fields:[slider('length','Ray length',1.15,0,2.5,.05,' m'),slider('steps','Ray steps',24,4,48,4),
+        slider('thickness','Depth thickness',.65,.05,1.5,.05,' m'),slider('angle','Light azimuth',-112,-180,180,2,'°'),
+        slider('lift','Rover clearance',0,0,.5,.025,' m'),select('view','View','scene',{scene:'Shaded rover',mask:'Shadow mask',errors:'Trace errors'})],
+      try:'Compare the wheel contacts with direct light alone. Select Trace errors. Amber marks missed blockers, pink marks false hits. Reduce thickness, lift the rover and rotate the light. Try more steps without changing the ray length.',
+      idea:'Project a short segment towards the light. Each screen sample tests whether the ray has just passed behind another object’s visible surface. For scoring, intersect the same finite segment with the scene’s boxes and spheres. The screen trace never reads that geometry test.',
+      code:'gap = rayDepth − visibleDepth\nhit = otherObject && 0.012 < gap && gap ≤ thickness\nmismatch = (misses + falseHits) / litCandidates',
+      limits:'Tests 480 × 280 pixels with positive diffuse lighting. Convex objects skip themselves. Hidden or off-screen blockers may be unavailable. Long rays at a fixed step count can skip narrow contacts. The geometry score applies the same length cutoff. Compare shows how many contacts are absent without this pass.',
+      files:'screen.js · studio.js', reading:['Contact shadows · Epic Games','https://dev.epicgames.com/documentation/unreal-engine/contact-shadows-in-unreal-engine']
+    },
+    {
+      id:'ssgi', title:'Screen-space global illumination', short:'Screen-space GI', category:'Lighting',
+      description:'Bounce orange and blue light onto neutral objects, then crop the source image to see which colours disappear.',
+      alt:'A cutaway room with glowing orange and blue panels spilling colour onto spheres and blocks.',
+      compare:['Direct light','One bounce'],
+      fields:[slider('gain','Bounce gain',2.5,0,5,.1),slider('reach','Ray length',4.5,0,7,.25,' m'),
+        slider('samples','Rays per pixel',16,4,32,4),slider('crop','Inset per side',0,0,45,1,'%'),
+        toggle('blur','Edge-aware blur',true),toggle('only','Bounce only')],
+      try:'Turn on Compare and watch each side of the white plinth. Switch to Bounce only, disable the filter and try four rays. Increase the inset to hide the panels from the ray search. A grey band marks excluded pixels.',
+      idea:'Distribute directions over each visible receiver’s hemisphere with cosine weighting. March through screen depth to the first other surface, discard back-facing hits and read its direct colour. Multiply by the receiver albedo, average all rays including misses, then optionally filter across similar normals and depths.',
+      code:'bounce = albedo × sum(directAtHit) / rayCount\nmiss = 0\noutput = toneMap(direct + gain × bounce)',
+      limits:'One diffuse bounce on a 384 × 224 buffer. Each ray takes up to 16 steps. A 0.36 m slab approximates hidden thickness. Cropping removes both sources and receivers. Mean bounce averages linear RGB contributions over the complete image before tone mapping. Gain is artistic. No history or off-screen lighting cache is used.',
+      files:'screen.js · studio.js', reading:['Screen space global illumination · Epic Games','https://dev.epicgames.com/documentation/unreal-engine/screen-space-global-illumination?application_version=4.27']
+    },
+    {
+      id:'traction', title:'Traction control', category:'Vehicle physics', overlay:true, animated:true, frames:81,
+      description:'Accelerate through a low-grip strip and see when cutting drive torque helps the tyre regain traction.',
+      alt:'A rotating alloy wheel beside speed and torque readings with a four-second wheelspin graph.',
+      compare:['Full request','Traction control'],
+      fields:[slider('frame','Frame',37,0,80,1),slider('throttle','Throttle',80,0,100,5,'%'),
+        slider('dry','Base friction',1.05,.1,1.3,.05),slider('patch','Strip friction',.3,.1,1.3,.05),
+        slider('target','Slip target',.15,.05,.4,.01)],
+      try:'Press Play and Compare. Watch the amber trace as grip drops at one second. The controller cuts torque above its target and restores it as slip falls. Try equal surface coefficients and then zero throttle.',
+      idea:'Start at 18 km/h. Integrate one driven wheel and its supported mass every millisecond. Use the Lab 21 tyre curve with driving slip. Every 10 ms, start reducing torque above the target plus 0.025 and resume increasing it below the target minus 0.025.',
+      code:'slip = 1 − roadSpeed / tyreSurfaceSpeed\nangularAcceleration = (driveTorque − force × radius) / inertia\nacceleration = force / mass',
+      limits:'The strip lasts from 1 to 3 seconds for both runs so the surface change is synchronised. One fixed 320 kg corner, 1,200 N·m maximum torque, no gearing or drag. The chart samples every 10 ms. Time above 30% slip uses every integration step. This is a synthetic game model.',
+      files:'control.js · vehicle.js · telemetry.js', reading:['Traction control · Vehicle Fundamentals','https://vehicle-fundamentals.prototypeeverything.com/assists/traction/']
+    },
+    {
+      id:'splitabs', title:'Four-wheel ABS', short:'Split-road ABS', category:'Vehicle physics', overlay:true, animated:true, frames:101,
+      description:'Brake with different grip on each side and compare stopping distance with the turning moment from unequal forces.',
+      alt:'Four brake pressure and slip displays beside a car on a split-friction road, with a signed yaw moment graph.',
+      compare:['Pedal only','Four-wheel ABS'],
+      fields:[slider('frame','Replay',35,0,100,1,'%'),slider('speed','Initial speed',100,30,130,5,' km/h'),
+        slider('pedal','Brake pedal',100,0,100,5,'%'),slider('left','Left friction',.28,.1,1.2,.01),
+        slider('right','Right friction',.92,.1,1.2,.01),toggle('transfer','Load transfer',true),toggle('pair','Pair valves by axle')],
+      try:'Play with Compare enabled. Swap friction between the left and right sides to reverse the yaw moment. Pair valves to let the higher slip on each axle trigger both pressure releases. Compare distances again. Equal friction should produce zero yaw moment.',
+      idea:'Four wheels share one chassis speed. Each has a separate angular speed, load, brake pressure and slip. Lab 20 supplies front-to-rear transfer from the last deceleration. Each valve uses the Lab 21 controller at a 15% slip target. The yaw graph shows how strongly unequal forces try to turn the car.',
+      code:'braking = sum(wheelForces)\ndeceleration = braking / vehicleMass\nyawMoment = (rightBraking − leftBraking) × track / 2',
+      limits:'Positive moment pulls right. The 1,280 kg rig is constrained to a straight line with no yaw integration, steering or lateral tyre dynamics. The comparison uses the same road and pedal with no modulation. Replay spans the longer run. A car still moving at 20 seconds reports distance travelled. Simulation results only.',
+      files:'control.js · vehicle.js · telemetry.js', source:3, at:68
     }
   ];
 })();

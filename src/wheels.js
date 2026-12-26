@@ -186,5 +186,6 @@
       metrics:[a.stopped?'ABS stop':'ABS at 20 s',distance(a),b.stopped?'Pedal stop':'Pedal at 20 s',distance(b)],
       note:'Wheel lock · ABS '+a.lockTimeS.toFixed(2)+' s / Pedal '+b.lockTimeS.toFixed(2)+' s'};
   }
+  GameTricks.charts={racer,field,grid,plot,chartX,chartY,line,left,right,top,bottom};
   Object.assign(GameTricks.scenes,{loads,abs});
 })();

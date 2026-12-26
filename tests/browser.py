@@ -23,7 +23,8 @@ def settle(page):
 LABS = ("alpine", "relief", "texture", "rig", "probe", "maths",
         "occlusion", "interiors", "forest", "temporal", "viewmodel",
         "reflections", "baked", "ambient", "shadows", "grip",
-        "volume", "cascades", "reuse", "loads", "abs")
+        "volume", "cascades", "reuse", "loads", "abs",
+        "stable", "contact", "ssgi", "traction", "splitabs")
 
 
 def compare_pixels(page):
@@ -72,12 +73,22 @@ def compare_pixels(page):
         accumulated:diff(image('reuse'),image('reuse',{},true)),
         hardReuse:diff(image('reuse',{radius:0}),image('reuse',{radius:0},true)),
         corner:diff(image('loads'),image('loads',{},true)),
-        brake:diff(image('abs'),image('abs',{},true))
+        brake:diff(image('abs'),image('abs',{},true)),
+        still:diff(image('stable',{travel:0}),image('stable',{travel:0},true)),
+        shimmer:diff(image('stable',{mask:true}),image('stable',{mask:true},true)),
+        short:diff(image('contact',{length:0}),image('contact',{length:0},true)),
+        rover:diff(image('contact'),image('contact',{},true)),
+        direct:diff(image('ssgi',{gain:0}),image('ssgi',{},true)),
+        dark:diff(image('ssgi',{reach:0}),image('ssgi',{},true)),
+        bounce:diff(image('ssgi'),image('ssgi',{},true)),
+        spin:diff(image('traction'),image('traction',{},true)),
+        yaw:diff(image('splitabs'),image('splitabs',{},true))
       };
     }""")
     print("Differing pixels", checks)
     for key in ("stale", "probe", "liveOrb", "staleMap", "contact", "soft", "axes",
-                "beams", "split", "accumulated", "corner", "brake"):
+                "beams", "split", "accumulated", "corner", "brake",
+                "shimmer", "rover", "bounce", "spin", "yaw"):
         assert checks.pop(key) > 0, key
     # GPU float32 can select an adjacent texel at a boundary.
     assert checks.pop("shader") < 1200 * 700 * 0.001
@@ -116,7 +127,7 @@ def exercise(browser, width):
         assert page.locator("dialog code").is_visible()
         page.locator("dialog button").click()
         page.locator("#compare").click()
-        if lab not in ("maths", "rig", "grip", "loads", "abs"):
+        if lab not in ("maths", "rig", "grip", "loads", "abs", "traction", "splitabs"):
             initial = int(page.locator("#wipe").input_value())
             page.locator("#wipe").focus()
             page.keyboard.press("ArrowLeft")
@@ -199,7 +210,7 @@ def exercise(browser, width):
             page.locator("#param-count").press("End")
             page.locator("#param-size").select_option("64")
             page.locator("#param-tint").check()
-        if lab in ("reuse", "loads", "abs"):
+        if lab in ("reuse", "loads", "abs", "stable", "traction", "splitabs"):
             initial_frame = page.locator("#param-frame").input_value()
             page.locator("#motion").click()
             page.wait_for_function("n => document.querySelector('#param-frame').value !== n", arg=initial_frame)
@@ -216,6 +227,21 @@ def exercise(browser, width):
             assert stopped["speedKmh"] == 0
             assert stopped["assisted"]["distanceM"] < stopped["unassisted"]["distanceM"]
             page.locator("#param-pedal").press("Home")
+        if lab == "stable":
+            page.locator("#param-mask").check()
+            page.locator("#param-frame").press("Home")
+        if lab == "contact":
+            page.locator("#param-view").select_option("errors")
+            page.locator("#param-steps").press("Home")
+        if lab == "ssgi":
+            full = json.loads(download(page, "#export"))["measured"]
+            page.locator("#param-only").check()
+            page.locator("#param-crop").press("End")
+        if lab == "splitabs":
+            normal = json.loads(download(page, "#export"))["measured"]
+            assert normal["current"]["speed"] == 0
+            assert normal["assisted"]["distanceM"] < normal["unassisted"]["distanceM"]
+            page.locator("#param-pair").check()
         result = json.loads(download(page, "#export"))
         measured = result["measured"]
         if lab == "occlusion":
@@ -262,6 +288,21 @@ def exercise(browser, width):
         if lab == "abs":
             assert not measured["assisted"]["stopped"] and measured["assisted"]["durationS"] == 20
             assert measured["assisted"] == measured["unassisted"]
+        if lab == "stable":
+            assert measured["changed"] == 0 and result["referenceMeasurements"]["changed"] > 0
+        if lab == "contact":
+            assert measured["hits"] > measured["falseHits"] and measured["missed"] > 0
+            assert measured["error"] < result["referenceMeasurements"]["error"]
+        if lab == "ssgi":
+            assert measured["hits"] + measured["misses"] == measured["rays"]
+            assert measured["meanBounce"] < full["meanBounce"] and full["hits"] > 0
+        if lab == "traction":
+            assert measured["assisted"]["spinTimeS"] < measured["unassisted"]["spinTimeS"]
+            assert measured["current"]["t"] == 4
+        if lab == "splitabs":
+            assert len(measured["current"]["wheels"]) == 4
+            assert measured["assisted"]["peakMomentNm"] < normal["assisted"]["peakMomentNm"]
+            assert measured["assisted"]["distanceM"] > normal["assisted"]["distanceM"]
         if i >= 6:
             page.reload()
             page.wait_for_selector("#metrics dd")

@@ -71,3 +71,15 @@ The following references informed the 26 December 2026 experiments. The scenes, 
 | 19 | [AMD, FidelityFX Denoiser](https://github.com/GPUOpen-Effects/FidelityFX-Denoiser) | The shadow denoising discussion motivates testing noisy visibility history. The lab implements a small independent average with known motion and a centre-ray check. |
 | 20 | PrototypeEverything at [00:58](https://youtu.be/iYLAKpM1B2Y?t=58) and [Weight transfer and wheel load](https://vehicle-fundamentals.prototypeeverything.com/suspension/wheel-load/) | The load transfer is prescribed analytically. Lab 04 supplies a single vertical disturbance and Lab 16 limits the resulting tyre forces. |
 | 21 | PrototypeEverything at [01:08](https://youtu.be/iYLAKpM1B2Y?t=68) and [Anti-lock brakes](https://vehicle-fundamentals.prototypeeverything.com/assists/anti-lock/) | The lab tests a pressure controller with two slip thresholds against the same pedal ramp. The chosen force curve, controller timings and stopping distances are illustrative. |
+
+## Screen lighting and wheel control
+
+The five experiments below use the existing GameTricks rendering and tyre models. The references give background on each technique. The scenes, controllers and comparison measurements are local to this project.
+
+| Lab | Reading | Scope |
+| --- | --- | --- |
+| 22 | [Microsoft, moving the light in texel-sized increments](https://learn.microsoft.com/en-us/windows/win32/dxtecharts/common-techniques-to-improve-shadow-depth-maps#moving-the-light-in-texel-sized-increments) | Keep Lab 18’s light orientation and slice extents fixed. Quantise the lateral offset of each shadow map to its own texel spacing. |
+| 23 | [Epic Games, contact shadows](https://dev.epicgames.com/documentation/unreal-engine/contact-shadows-in-unreal-engine) | Trace towards a directional light in one visible depth layer. A separate finite ray test scores what the screen trace missed or invented. |
+| 24 | [Epic Games, screen space global illumination](https://dev.epicgames.com/documentation/unreal-engine/screen-space-global-illumination?application_version=4.27) | Experiment with emissive surfaces, sampling noise and the loss of off-screen sources. The software gather uses a single direct-colour buffer. |
+| 25 | [Vehicle Fundamentals, traction control](https://vehicle-fundamentals.prototypeeverything.com/assists/traction/) | Use driving slip to modulate torque. Both runs use Lab 21’s synthetic slip curve and the same timed change of surface. |
+| 26 | [Vehicle Fundamentals, anti-lock brakes](https://vehicle-fundamentals.prototypeeverything.com/assists/anti-lock/) and [wheel load](https://vehicle-fundamentals.prototypeeverything.com/suspension/wheel-load/) | Couple four Lab 21 wheels through longitudinal chassis speed and Lab 20’s load transfer. The split-road comparison reports the moment from opposing sides with the chassis held straight. |

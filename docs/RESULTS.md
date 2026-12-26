@@ -48,7 +48,7 @@ uv run --no-project --with playwright==1.62.0 python -m playwright install chrom
 uv run --no-project --with playwright==1.62.0 python tests/browser.py
 ```
 
-The optional URL argument accepts a served subdirectory, for example `http://127.0.0.1:8000/GameTricks/` when serving the checkout’s parent. Checks cover 1440 px and 375 px viewports, all 21 scenes, comparison and reset, the notes, reduced motion, malformed fragment handling, the numerical benchmark, JSON downloads, settings replay and tile PNG dimensions. The viewport checks use a desktop engine at two widths. Real phone GPU and touch performance remain unmeasured.
+The optional URL argument accepts a served subdirectory, for example `http://127.0.0.1:8000/GameTricks/` when serving the checkout’s parent. Checks cover 1440 px and 375 px viewports, all 26 scenes, comparison and reset, the notes, reduced motion, malformed fragment handling, the numerical benchmark, JSON downloads, settings replay and tile PNG dimensions. The viewport checks use a desktop engine at two widths. Real phone GPU and touch performance remain unmeasured.
 
 ## Visibility and cameras
 
@@ -92,7 +92,7 @@ Run the [browser suite](../tests/browser.py) normally for the default path. With
 GT_SOFTWARE=1 uv run --no-project --with playwright==1.62.0 python tests/browser.py
 ```
 
-The browser suite checks comparison images, exercises the temporal transport controls, and reloads each of Labs 07–21 from its exported URL fragment to compare the resulting JSON. Bun covers geometry, ray boundaries, atlas wrapping, temporal sampling and projection separately. The shutter, room and camera tests each include 1,000 deterministic cases.
+The browser suite checks comparison images, exercises the temporal transport controls, and reloads each of Labs 07–26 from its exported URL fragment to compare the resulting JSON. Bun covers geometry, ray boundaries, atlas wrapping, temporal sampling and projection separately. The shutter, room and camera tests each include 1,000 deterministic cases.
 
 ## Lighting and tyre grip
 
@@ -185,3 +185,62 @@ The test starts at 100 km/h with peak friction 0.9. The wheel radius is 0.32 m, 
 | Quarter pedal, either mode | 75.55 m | 5.397 s | 0.009 s |
 
 The controller released pressure 29 times in the full-pedal run. Halving the integration step gave 56.72 m with the same 10 ms control interval. A zero pedal produced 555.56 m of coasting by the 20 s cutoff. The UI labels unfinished runs by elapsed time. These figures belong to a synthetic fixed-load game model with known vehicle speed and no aerodynamic drag. They cannot predict real stopping distances.
+
+## Screen lighting and wheel control
+
+Recorded 26 December 2026 with the default settings unless noted. Chromium 151.0.7922.34 renders these labs in software. The counts below include diagnostic work and describe the sampled images. They give no GPU timing estimate. The vehicle tests share Lab 21’s synthetic tyre curve, a 1 ms integration step and a 10 ms controller interval.
+
+### 22 · Do the shadows move with the camera?
+
+At frame 3 the eye moved from 0.166 m to 0.247 m along the lateral axis. Both modes used three 128 × 128 maps. Of the 131,940 ground samples visible in both frames, 2,668 changed on the free grid and **zero changed on the snapped grid**. The comparison samples the previous map at each current world position before the pillars are drawn. An amber mark in Highlight changes shows where a difference occurred.
+
+Shimmer is the mean absolute change in shadow coverage. With nearest sampling the free grid scored 2.022%. Filtering four taps reduced that mean to 1.787% while spreading changes larger than 1/255 over 12,780 samples. With no travel the two images matched exactly. A stable grid can still have jagged edges. See Lab 18 for spatial error.
+
+### 23 · Where does the contact ray miss the rover?
+
+For each of 127,312 pixels facing the light, a finite segment test checks the scene’s boxes and balls independently of the 480 × 280 depth image. A missed blocker leaves a surface too bright. A false hit darkens it. The following runs used a 1.15 m ray.
+
+| Steps | Thickness | Screen hits | Missed blockers | False hits | Mismatch |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 | 0.65 m | 5,515 | 1,148 | 178 | 1.04% |
+| 24 | 0.05 m | 2,402 | 4,096 | 13 | 3.23% |
+| 4 | 0.65 m | 4,611 | 1,963 | 89 | 1.61% |
+
+Thinning the slab removed most false hits and lost many real contacts. Trace errors shows both costs. At zero length both tests found zero blockers and the shaded image matched the unshadowed reference.
+
+### 24 · How much light survives a cropped view?
+
+The 384 × 224 light well uses a cosine-weighted hemisphere, up to 16 depth steps per ray and a gain of 2.5. The gather reads the direct image once per accepted hit. Misses contribute zero. Mean bounce includes all RGB channels over the whole frame, after filtering and gain, before tone mapping.
+
+| Rays per receiver | Inset per side | Rays cast | Accepted hits | Mean bounce |
+| ---: | ---: | ---: | ---: | ---: |
+| 16 | 0% | 528,576 | 135,168 | 0.0580 |
+| 4 | 0% | 132,144 | 34,119 | 0.0589 |
+| 16 | 40% | 206,384 | 34,736 | 0.0122 |
+
+Four rays preserved a similar mean. Disable the filter to inspect the noise. Increasing the inset removes both emitters and receivers from the available image. The fall in the mean includes both effects. Zero gain and zero reach each reproduced direct lighting pixel for pixel.
+
+### 25 · When does reducing torque help?
+
+Both launches start at 18 km/h with 80% throttle. Friction falls from 1.05 to 0.30 at 1 s and recovers at 3 s. The timed strip gives both runs equal exposure even when their speeds differ. Driving slip is the road-to-rim speed difference divided by the faster rim speed.
+
+| Run | Time above 30% slip | Peak slip | Road speed at 4 s |
+| --- | ---: | ---: | ---: |
+| Unassisted | 2.979 s | 96.0% | 85.05 km/h |
+| 15% target | 0.072 s | 37.5% | 89.60 km/h |
+
+The controller cut torque 11 times. With friction held at 1.05 the two histories were identical. Zero throttle preserved 18 km/h. Halving the integration step gave 90.42 km/h for the controlled launch. Small changes in the timing of a threshold crossing can change the next torque command.
+
+### 26 · Can a shorter stop pull harder to one side?
+
+The 1,280 kg straight-line rig starts at 100 km/h under full pedal. Left friction is 0.28, right friction is 0.92 and load transfer is enabled. A positive yaw moment means the brakes pull towards the right. The peak is the largest absolute value across all integration steps. The graph samples every 10 ms and can miss a brief peak.
+
+| Controller | Stopping distance | Stop time | Peak yaw moment |
+| --- | ---: | ---: | ---: |
+| Pedal only | 102.36 m | 7.371 s | 3.34 kN·m |
+| Independent ABS | 83.17 m | 6.007 s | 4.17 kN·m |
+| Paired valves by axle | 172.30 m | 12.544 s | 3.01 kN·m |
+
+Independent valves let the high-grip side brake harder. Pairing releases both valves on an axle when either tyre exceeds its slip limit, sacrificing stopping force. Swapping sides reversed the moment and preserved the stopping distance. With equal friction of 0.90 and transfer disabled, the independent run reproduced Lab 21’s 56.78 m stop with zero yaw moment. Halving the integration step on the default split gave 83.89 m.
+
+At 130 km/h with friction 0.20 on both sides, the controlled car still had 2.77 m/s of speed at 20 s. Its 381.08 m reading is distance travelled by the cutoff. The rig does not integrate yaw, steering or lateral slip. The figures illustrate a game model and cannot predict a real vehicle’s path or stopping distance.
