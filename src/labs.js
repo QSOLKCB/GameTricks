@@ -151,6 +151,74 @@
       code:'f = 600 / tan(horizontalFov / 2)\nscreenX = 600 + f × (scale × x) / (scale × z)',
       limits:'Wall loss measures the fraction of projected weapon pixels hidden by the bulkhead. The reference uses a full-size model with shared depth. The separate pass ignores that wall. A game still needs world-space interaction tests and a near-wall pose. The reticle stays at the centre of the world view.',
       files:'viewmodel.js · spatial.js', source:0, at:571
+    },
+    {
+      id:'reflections', title:'Screen-space reflections', short:'Screen reflections', category:'Rendering',
+      description:'Follow the orb across a mirrored floor and see where a static probe takes over.',
+      alt:'Neon towers, an amber orb and a sunset reflected in a tiled floor.',
+      compare:['Screen only','Test reflection'],
+      fields:[slider('look','Look down',60,0,120,1,' px'),slider('orb','Orb offset',17,-240,240,1,' px'),
+        slider('steps','Trace steps',96,0,128,1),toggle('fallback','Probe fallback',true),toggle('mask','Show sources')],
+      try:'Enable Compare and Show sources. Look down to push the skyline off screen. Green marks a screen hit, blue a probe fill and plum a miss. Turn off the source colours and set the step count to zero. Which object has no reflection?',
+      idea:'A horizontal floor reflects each view ray up the same screen column. Sample visible depth every three pixels and check where the ray crosses a surface. Fade hits near the top edge. Use the corresponding direction in a second capture for missing colour.',
+      code:'vanishingY = 2 × horizon − floorY\nhitY = vanishingY + 2 × eyeHeight × focalLength / depth\ncolour = mix(probe, screenHit, edgeWeight)',
+      limits:'The software buffer is 600 × 350. The probe is one forward view captured at floor height. It has no moving orb and can misplace nearby details. A hit may still be wrong when a nearer object hides another. Probe-only coverage excludes edge blends.',
+      files:'reflections.js', source:0, at:401
+    },
+    {
+      id:'baked', title:'Baked lighting', category:'Lighting',
+      description:'Move a lamp after the lightmaps are baked, then measure the error before and after a rebake.',
+      alt:'An industrial vault door lit by a blue fixture and a movable orange lamp.',
+      compare:['Live lighting','Lightmaps'],
+      fields:[slider('lamp','Lamp position',3.5,-3,5.5,.1,' m'),slider('baked','Stored position',3.5,-3,5.5,.1,' m'),
+        select('size','Map per surface','32',{'8':'8 × 8','16':'16 × 16','32':'32 × 32','64':'64 × 64','128':'128 × 128','256':'256 × 256'}),
+        toggle('only','Lighting only')],
+      try:'Move the orange lamp to −2 m with Compare on. Drag the divider across the old pool of light. Click Rebake here and switch between 8 and 128 texels per side. Use Stored position to revisit an earlier bake.',
+      idea:'Sample the light reaching the floor and the wall on separate grids. Keep those RGB values until the stored position or resolution changes. Interpolate four neighbours per surface point and apply the material. The reference evaluates the same lighting at every visible surface point.',
+      code:'texels = 2 × size²\nbytes = texels × 3 channels × 4 bytes\nlight = bilinear(map[surface], u, v)',
+      limits:'Memory counts two RGB float32 maps. Error is mean absolute RGB difference on a 0–255 scale before drawing the fixtures. The live reference runs for scoring even with Compare off. The bake stores direct lights and a fixed wash. It omits shadowing and light bounces.',
+      files:'bake.js', source:0, at:247
+    },
+    {
+      id:'ambient', title:'Ambient occlusion', category:'Lighting',
+      description:'Find contact shadows on the stairs and test how far a pixel should search for nearby surfaces.',
+      alt:'A stepped courtyard with ceramic spheres, columns and plinths.',
+      compare:['No AO','With AO'],
+      fields:[slider('radius','Sample radius',1.25,0,2.5,.05,' m'),slider('samples','Samples',24,4,48,4),
+        slider('bias','Surface bias',.015,0,.1,.005,' m'),slider('strength','Strength',4,0,8,.25),
+        toggle('blur','Edge-aware blur',true),toggle('only','AO only')],
+      try:'Switch on AO only and drop to four samples. Turn the blur off and on. Look at the edge of a stair tread, then increase the bias until the narrow contact shadows begin to disappear.',
+      idea:'Store the nearest visible position and normal at each pixel. Rotate a spiral of screen samples and count nearby surfaces above the tangent plane. Fade their contribution to zero at the radius. A 5 × 5 filter skips large depth and normal changes. Only the ambient term gets darker.',
+      code:'d = neighbour − point\nskip if length(d) = 0 or length(d) ≥ radius\nweight = max(0, dot(normal, d) − bias)\ncontribution = weight × max(0, 1 / length(d) − 1 / radius)',
+      limits:'The readouts measure the fraction removed from ambient light across the 600 × 350 view. Screen samples miss hidden and off-screen surfaces. Strength is an artistic control. A large radius can add false halos. Zero radius or strength restores the reference.',
+      files:'studio.js', source:0, at:586
+    },
+    {
+      id:'shadows', title:'Soft shadows', category:'Lighting',
+      description:'Lift the orange ball and widen the light to see how a sharp shadow gains a soft edge.',
+      alt:'Four striped balls over a grid floor, with overlapping hard and soft shadows.',
+      compare:['Point light','Disc light'],
+      fields:[slider('lift','Ball clearance',.63,0,1.5,.01,' m'),slider('radius','Emitter radius',1.3,0,2.5,.05,' m'),
+        slider('light','Light position',-3.5,-5,5,.1,' m'),slider('samples','Light samples',24,4,48,4),
+        toggle('only','Visibility only')],
+      try:'Turn on Compare and Visibility only. Set the emitter radius to zero. Increase it and lift the orange ball. Compare its edge with the blue ball touching the floor. Lower the sample count to reveal bands.',
+      idea:'Trace a finite segment to each sample on a horizontal disc. A sphere between the receiver and the sample blocks that path. The penumbra contains floor pixels that see only part of the emitter. The umbra sees none of it.',
+      code:'visibility = clearSegments / totalSegments\npenumbra = 0 < visibility < 1\nlight = ambient + direct × visibility',
+      limits:'Only visibility is integrated. Both views use the light centre for diffuse shading and the same stylised highlight. Floor percentages exclude visible spheres. The counts describe sampled visibility at 600 × 350. Low sample counts can miss a narrow penumbra.',
+      files:'studio.js', source:null
+    },
+    {
+      id:'grip', title:'Tyre grip', category:'Vehicle physics', overlay:true,
+      description:'Drag the amber ring to brake and corner together. The green friction circle shows one tyre’s limit.',
+      alt:'A force diagram with forward drive up, braking down and lateral force to either side.',
+      compare:['Independent axes','Friction circle'],
+      fields:[slider('longitudinal','Brake / drive',-4,-6,6,.1,' kN'),slider('lateral','Left / right',3,-6,6,.1,' kN'),
+        slider('load','Normal load',4,0,5,.1,' kN'),slider('mu','Friction coefficient',.9,0,1.2,.01)],
+      try:'Turn on Compare. Drag the amber ring towards a corner of the blue square. Each component can be within its own limit while the combined demand exceeds the green circle. Reduce the load to zero to simulate losing contact.',
+      idea:'The tyre shares a single force budget between drive or braking (Fx) and cornering (Fy). If the demand exceeds the radius, multiply both components by the same fraction to preserve direction. Blue shows the result of limiting each component independently.',
+      code:'limit = μ × Fz\ndemand = hypot(Fx, Fy)\nscale = demand > limit ? limit / demand : 1\nforce = scale × (Fx, Fy)',
+      limits:'One ideal contact patch with fixed normal load and equal grip in every direction. This game model omits slip curves, load transfer, temperature and wheel dynamics. All forces use kN. Zero demand is idle.',
+      files:'grip.js', source:3, at:60
     }
   ];
 })();

@@ -6,7 +6,7 @@
 
 Can you spot the moment a mountain loses three quarters of its triangles? Does a bit trick still beat the browser's square root? Change one variable, compare the result, and keep the measurements for the game that might use it.
 
-## Eleven experiments
+## Sixteen experiments
 
 | Lab | Try this | What to check before a port |
 | --- | --- | --- |
@@ -21,12 +21,17 @@ Can you spot the moment a mountain loses three quarters of its triangles? Does a
 | [09 · Impostor forests](https://qsolkcb.github.io/GameTricks/#forest?compare=true&range=8) | Walk sideways, outline the swap and change the number of baked views. | Weigh the triangle reduction against atlas memory, overdraw and popping. |
 | [10 · Temporal reconstruction](https://qsolkcb.github.io/GameTricks/#temporal?compare=true) | Play or scrub one frame at a time. Disable motion vectors and surface rejection. | Compare mean RGB error and inspect trails against the moving ship. |
 | [11 · Weapon camera](https://qsolkcb.github.io/GameTricks/#viewmodel?compare=true&cut=76) | Change the two fields of view, toggle the separate pass and shrink the model about the eye. | Check wall clipping, on-screen size and reticle alignment. |
+| [12 · Screen-space reflections](https://qsolkcb.github.io/GameTricks/#reflections?compare=true&look=105) | Look down, check Show sources and lower the step count. | Count probe fills, then find the orb missing from the static capture. |
+| [13 · Baked lighting](https://qsolkcb.github.io/GameTricks/#baked?lamp=-2&compare=true) | Inspect the stale light pool, click Rebake here and change the map size. | Compare lightmap bytes with the mean RGB error against live lighting. |
+| [14 · Ambient occlusion](https://qsolkcb.github.io/GameTricks/#ambient?samples=4&only=true) | Turn off the blur. Check the stair edges, then vary the sampling radius. | Look for noise, halos and lost contact detail. |
+| [15 · Soft shadows](https://qsolkcb.github.io/GameTricks/#shadows?compare=true&only=true) | Lift the orange ball while keeping the others on the floor. | Check partial coverage and banding as the emitter and sample count change. |
+| [16 · Tyre grip](https://qsolkcb.github.io/GameTricks/#grip?compare=true) | Drag the amber ring to brake while cornering, then reduce normal load. | Compare the friction circle with the excess force allowed by independent axis limits. |
 
 Each lab includes **How it works**, a reference mode, the limits of the experiment and a starting point for porting it. **Export result** saves a local JSON record with settings, measurements and a replay fragment. Paste the fragment after the site URL or the local HTML filename to restore the settings. Lab 10 pauses on export and records the selected frame. Timings and free-running animation phases can change on replay.
 
 ## Run offline
 
-Open [index.html](index.html) directly from a checkout. Keep the neighbouring files in place. The runtime uses HTML, CSS, classic JavaScript and Canvas 2D. Lab 08 uses a WebGL 2 fragment shader when available and otherwise samples the same room atlas in software. All eleven scenes and their thumbnails are generated locally. Source links open only on request. There are no runtime packages, account requirements, analytics or external assets.
+Open [index.html](index.html) directly from a checkout. Keep the neighbouring files in place. The runtime uses HTML, CSS, classic JavaScript and Canvas 2D. Lab 08 uses a WebGL 2 fragment shader when available and otherwise samples the same room atlas in software. All sixteen scenes and their thumbnails are generated locally. Source links open only on request. There are no runtime packages, account requirements, analytics or external assets.
 
 The existing Pages site can serve the repository root. To check the same paths locally, run the following command in the repository and open [localhost](http://127.0.0.1:8000/).
 
@@ -38,12 +43,14 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 
 - [Numerical kernels](src/kernels.js) expose the mesh policy, height-field intersection, quarter-car integrator, reflection vector and float32 estimates through `globalThis.GameTricks`. The [seeded tile generator](src/stone.js) needs only those kernels.
 - [Spatial maths](src/spatial.js) isolates the shutter test, ray-box intersection, nearest atlas direction and viewmodel projection. [Temporal reconstruction](src/temporal.js) keeps the native image separate from the resolve and uses it for scoring.
+- The [reflection tracer](src/reflections.js) searches a projected depth column. [Baked lighting](src/bake.js) separates the light function, map creation and lookup. [Studio lighting](src/studio.js) shares a position and normal buffer between two experiments with different visibility tests.
+- [Tyre grip](src/grip.js) exposes `tyreGrip({longitudinal, lateral, load, mu})`. Use kN for both requests and the non-negative contact load. To feed it a sample from Lab 04, divide the suspension load in newtons by 1,000.
 - [gt_rsqrt.h](include/gt_rsqrt.h) provides a C99 implementation for the two inverse square root constants. It uses `memcpy` for representation transfer. On supported IEEE 754 platforms, try `gt_rsqrt(length_squared, GT_RSQRT_CLASSIC, 1)`. Check for zero length before normalising a vector. Use normal floating-point semantics and disable contraction when comparing bits.
 - [The first measurements](docs/RESULTS.md) include browser timings, test commands and an example where the classic approximation cost more than the native expression.
 
 ## Check a change
 
-From the repository root, run `bun test` with Bun 1.3.6 and a C99 compiler named `cc`. The suite compiles its C test into a temporary directory. No package install is needed. The optional [browser checks](tests/browser.py) exercise the offline page or the same files under a subdirectory. See [the second round of measurements](docs/RESULTS.md#visibility-and-cameras) for pixel checks and the software-rendering command.
+From the repository root, run `bun test` with Bun 1.3.6 and a C99 compiler named `cc`. The suite compiles its C test into a temporary directory. No package install is needed. The optional [browser checks](tests/browser.py) exercise the offline page or the same files under a subdirectory. See the [software-rendering command](docs/RESULTS.md#reproduce-the-software-path) and [lighting and grip measurements](docs/RESULTS.md#lighting-and-tyre-grip).
 
 ## Add a lab
 
@@ -52,6 +59,6 @@ From the repository root, run `bun test` with Bun 1.3.6 and a C99 compiler named
 3. Add the controls, default inputs, comparison labels and limitations to [labs.js](src/labs.js). Record the inspiration and distinguish an observed effect from a proposed implementation.
 4. Test a known case, a boundary and a failure mode. Check the exported settings and replay the scene. Before adopting it, measure on the destination engine with representative content.
 
-Future experiments could pair screen-edge reflection failure with a probe fallback or test braking during a turn with a friction circle.
+Future experiments could feed changing wheel loads from the suspension rig into the friction circle, or reuse shadow samples across frames and measure ghosting.
 
 Original code and generated examples are distributed under [Apache 2.0](LICENSE). Referenced videos, papers and guides remain with their respective owners.

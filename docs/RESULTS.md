@@ -48,7 +48,7 @@ uv run --no-project --with playwright==1.62.0 python -m playwright install chrom
 uv run --no-project --with playwright==1.62.0 python tests/browser.py
 ```
 
-The optional URL argument accepts a served subdirectory, for example `http://127.0.0.1:8000/GameTricks/` when serving the checkout’s parent. Checks cover 1440 px and 375 px viewports, all eleven scenes, comparison and reset, the notes, reduced motion, malformed fragment handling, the numerical benchmark, JSON downloads, settings replay and tile PNG dimensions. The viewport checks use a desktop engine at two widths. Real phone GPU and touch performance remain unmeasured.
+The optional URL argument accepts a served subdirectory, for example `http://127.0.0.1:8000/GameTricks/` when serving the checkout’s parent. Checks cover 1440 px and 375 px viewports, all sixteen scenes, comparison and reset, the notes, reduced motion, malformed fragment handling, the numerical benchmark, JSON downloads, settings replay and tile PNG dimensions. The viewport checks use a desktop engine at two widths. Real phone GPU and touch performance remain unmeasured.
 
 ## Visibility and cameras
 
@@ -92,4 +92,44 @@ Run the [browser suite](../tests/browser.py) normally for the default path. With
 GT_SOFTWARE=1 uv run --no-project --with playwright==1.62.0 python tests/browser.py
 ```
 
-The browser suite checks comparison images, exercises the temporal transport controls, and reloads each of the five new experiments from its exported URL fragment to compare the resulting JSON. Bun covers geometry, ray boundaries, atlas wrapping, temporal sampling and projection separately. The shutter, room and camera tests each include 1,000 deterministic cases.
+The browser suite checks comparison images, exercises the temporal transport controls, and reloads each of Labs 07–16 from its exported URL fragment to compare the resulting JSON. Bun covers geometry, ray boundaries, atlas wrapping, temporal sampling and projection separately. The shutter, room and camera tests each include 1,000 deterministic cases.
+
+## Lighting and tyre grip
+
+Recorded on 24 December 2026 in Chromium 151.0.7922.34. Labs 12–15 evaluate 600 × 350 pixels in software and scale the result to the shared canvas. Use the defaults unless a setting is specified. Reference computations and diagnostics also run on the CPU. Counts describe these scenes and give no frame-rate prediction.
+
+### 12 · How much can the depth buffer recover?
+
+| Look down | Trace steps | Floor pixels | Screen hits | Probe only |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 px | 96 | 75,552 | 69,009 | 6,543 |
+| 60 px | 96 | 111,552 | 82,538 | 29,014 |
+| 120 px | 96 | 147,552 | 60,932 | 86,620 |
+| 60 px | 24 | 111,552 | 19,179 | 92,373 |
+| 60 px | 0 | 111,552 | 0 | 111,552 |
+
+At the default 60 px shift, **26.0%** of floor pixels relied entirely on the probe. The 3,432 edge blends are included in screen hits. Reducing the step budget created misses even with the camera fixed. At zero steps the moving orb still appears above the floor but has no reflection. Disabling the fallback matched the screen-only reference pixel for pixel.
+
+### 13 · When does a larger lightmap help?
+
+| Map per surface | Two maps | Stored lamp | Live lamp | Mean RGB error |
+| --- | ---: | ---: | ---: | ---: |
+| 8 × 8 | 1.5 KiB | 3.5 m | 3.5 m | 3.551 |
+| 32 × 32 | 24 KiB | 3.5 m | 3.5 m | 0.207 |
+| 128 × 128 | 384 KiB | 3.5 m | 3.5 m | 0.012 |
+| 32 × 32 | 24 KiB | 3.5 m | −2 m | 25.959 |
+| 32 × 32 | 24 KiB | −2 m | −2 m | 0.175 |
+
+Each map stores three float32 channels per texel. Mean absolute error uses the 8-bit RGB receiver colours after applying the material and display curve, before drawing the lamps. After moving the lamp to −2 m, **Rebake here** removed most of the error without increasing memory. Both positions are saved in the replay settings.
+
+### 14 · What does filtering do to contact detail?
+
+With 24 samples and edge-aware filtering, the courtyard lost a mean **5.84%** of its ambient light. At 44,722 pixels the loss exceeded 10%. With four samples, the peak loss fell from 92.73% to 68.32% when filtering was enabled, while mean loss changed from 6.13% to 6.12%. Inspect the stair edges as well as the average. A zero radius produced no occlusion. Zero strength reproduced the unoccluded image exactly.
+
+### 15 · Where do soft edges appear?
+
+With a 1.3 m emitter radius and 24 light samples, the number of partially lit floor pixels rose from 12,241 at zero clearance to 20,641 at 0.63 m and 47,093 at 1.5 m. The total includes all visible floor shadows, including overlaps. At the default clearance, 10,382 of 191,175 floor pixels were fully shadowed. Setting the radius to zero reduced the segment count from 5,040,000 to 210,000, left no partially lit pixels and matched the point-source image exactly. The lab samples visibility only.
+
+### 16 · Can two legal force components exceed one tyre’s grip?
+
+The default contact load is 4 kN and the coefficient is 0.9. A request for 4 kN of braking and 3 kN to the right has magnitude 5 kN. Independent clamps give (−3.6, 3) kN, or **4.686 kN** combined. The shared 3.6 kN limit scales both requests by 0.72, giving (−2.88, 2.16) kN. With no load, the tyre delivers no force. The Bun suite checks magnitude and direction on 1,000 seeded inputs. This idealised limiter does not predict real vehicle behaviour.
