@@ -30,15 +30,18 @@
     return blocks;
   }
 
-  function geometry(objects,width,height,ao) {
-    const size=width*height, scale=width/(ao ? 10.9 : 11.2);
+  function geometry(objects,width,height,ao,view={}) {
+    const size=width*height, scale=width/(view.span ?? (ao ? 10.9 : 11.2));
     const fields=['x','y','z','nx','ny','nz','depth'];
     const g={width,height,scale,id:new Uint8Array(size),objects};
     for(const key of fields) g[key]=new Float32Array(size);
-    const angle=ao ? .62 : .26, elevation=ao ? .54 : .75;
+    const angle=view.angle ?? (ao ? .62 : .26), elevation=view.elevation ?? (ao ? .54 : .75);
     const a=Math.sin(angle), b=Math.cos(angle), s=Math.sin(elevation), c=Math.cos(elevation);
     const dx=-a*c,dy=-s,dz=b*c;
-    const floor=ao?-.37:0, centre=ao ? .55 : .65;
+    g.right=[b,0,a];
+    g.down=[a*s,-c,-b*s];
+    g.forward=[dx,dy,dz];
+    const floor=ao?-.37:0, centre=view.centre ?? (ao ? .55 : .65);
     const [invX,invY,invZ]=[1/dx,1/dy,1/dz];
     for(let j=0;j<height;j++) for(let i=0;i<width;i++) {
       const index=j*width+i, u=(i+.5-width/2)/scale, v=(height/2-j-.5)/scale;
@@ -222,6 +225,7 @@
       metrics:['Penumbra',(100*partial/floor).toFixed(2)+'%','Full shadow',(100*covered/floor).toFixed(2)+'%'],
       note:samples.length+' rays per pixel · '+partial.toLocaleString('en-US')+' partially lit floor pixels'};
   }
+  GameTricks.studio={geometry,box,ball};
   Object.assign(GameTricks,{obscurance,smoothAO,discSamples,visibility,blocked});
   Object.assign(GameTricks.scenes,{ambient,shadows});
 })();

@@ -43,8 +43,14 @@
     if(s<.15) return s/.15;
     return 1-.36*(s-.15)/.85;
   }
+  const radius=.32, inertia=1.2;
+  function releaseValve(previous,s,target,speed) {
+    if(speed<1.5 || s<target-.03) return false;
+    return s>target+.03 || previous;
+  }
+  const brakePressure=(pressure,release,pedal,dt)=>clamp(pressure+dt*(release?-9:4),0,pedal);
   function brakeRun(p,abs,dt=.001) {
-    const radius=.32, inertia=1.2, pedal=p.pedal/100;
+    const pedal=p.pedal/100;
     const peak=p.mu*mass*g;
     const interval=Math.round(.01/dt), duration=20;
     let speed=p.speed/3.6,omega=speed/radius,pressure=0,x=0;
@@ -58,11 +64,11 @@
       peakSlip=Math.max(peakSlip,s);
       if(s>=.99) lockTime+=dt;
       if(i%interval===0) {
-        if(!abs || speed<1.5) release=false;
-        else if(s>p.target+.03 && !release) { release=true; releases++; }
-        else if(s<p.target-.03) release=false;
+        const open=abs && releaseValve(release,s,p.target,speed);
+        if(open && !release) releases++;
+        release=open;
       }
-      pressure=clamp(pressure+dt*(release?-9:4),0,pedal);
+      pressure=brakePressure(pressure,release,pedal,dt);
       const torque=2200*pressure;
       // Limit the traction impulse to that needed to equalise road and rim
       // speeds in one step. This prevents a numerical reversal near rest.
@@ -81,5 +87,6 @@
       releases,peakSlip,finalSpeed:speed,dt};
     return {samples,stats};
   }
+  GameTricks.corner={mass,g,radius,inertia,track,releaseValve,brakePressure};
   Object.assign(GameTricks,{wheelLoads,loadRun,brakeCurve,brakeRun});
 })();

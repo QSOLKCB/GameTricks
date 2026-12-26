@@ -219,6 +219,9 @@
     if (current.note) {
       get('extra').hidden=false;
       get('extra').textContent=current.note;
+      if (lab.id==='stable' && other) {
+        get('extra').textContent+=' · Free grid '+(100*other.stats.shimmer).toFixed(3)+'%';
+      }
       if (lab.id==='cascades' && other) {
         get('extra').textContent+=' · One map near error '+(100*other.stats.nearMae).toFixed(2)+'%';
       }
@@ -379,7 +382,7 @@
         ['loads','suspension/wheel-load/','Weight transfer and wheel load'],
         ['abs','assists/anti-lock/','Anti-lock brakes and combined tyre forces']
       ]) {
-        if(forLab && id!==(forLab==='grip'?'abs':forLab)) continue;
+        if(forLab && id!==(['grip','splitabs'].includes(forLab)?'abs':forLab)) continue;
         const paragraph=make('p');
         paragraph.append(link(guide+path,title+' ↗'));
         notes.append(paragraph);
