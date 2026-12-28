@@ -30,6 +30,7 @@
   <script defer src="./src/reuse.js"></script>
   <script defer src="./src/vehicle.js"></script>
   <script defer src="./src/wheels.js"></script>
+  <script defer src="./src/shadow-path.js"></script>
   <script defer src="./src/stable.js"></script>
   <script defer src="./src/screen.js"></script>
   <script defer src="./src/control.js"></script>
@@ -93,6 +94,21 @@
             <button id="compare" aria-pressed="false"><svg><use href="#split"/></svg><span>Compare</span></button>
             <button class="square" id="enlarge" aria-label="Expand view"><svg><use href="#expand"/></svg></button>
           </div>
+        </div>
+        <div id="inspection" hidden>
+          <div id="scrub">
+            <button class="square" id="step-back" aria-label="Previous frame"><svg><use href="#left"/></svg></button>
+            <div id="track"></div>
+            <button class="square" id="step-ahead" aria-label="Next frame"><svg><use href="#right"/></svg></button>
+            <button id="scan">Scan path</button>
+          </div>
+          <div id="peaks" role="status" hidden></div>
+          <table aria-label="Shadow accuracy at this frame">
+            <thead><tr><th>Grid</th><th>Shimmer</th><th>Floor MAE</th><th>Edge F1</th><th>Split flips</th></tr></thead>
+            <tbody id="scores"></tbody>
+          </table>
+          <p id="coverage"></p>
+          <p id="legend"></p>
         </div>
       </div>
       <aside>

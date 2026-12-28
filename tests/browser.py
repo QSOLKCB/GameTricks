@@ -76,6 +76,10 @@ def compare_pixels(page):
         brake:diff(image('abs'),image('abs',{},true)),
         still:diff(image('stable',{travel:0}),image('stable',{travel:0},true)),
         shimmer:diff(image('stable',{mask:true}),image('stable',{mask:true},true)),
+        turn:diff(image('stable',{path:'turn',frame:0}),image('stable',{path:'turn',frame:40})),
+        returned:diff(image('stable',{path:'turn',frame:0}),image('stable',{path:'turn',frame:63})),
+        splitLines:diff(image('stable'),image('stable',{lines:true})),
+        spatialErrors:diff(image('stable',{errors:true}),image('stable',{mask:true})),
         short:diff(image('contact',{length:0}),image('contact',{length:0},true)),
         rover:diff(image('contact'),image('contact',{},true)),
         direct:diff(image('ssgi',{gain:0}),image('ssgi',{},true)),
@@ -88,16 +92,77 @@ def compare_pixels(page):
     print("Differing pixels", checks)
     for key in ("stale", "probe", "liveOrb", "staleMap", "contact", "soft", "axes",
                 "beams", "split", "accumulated", "corner", "brake",
-                "shimmer", "rover", "bounce", "spin", "yaw"):
+                "shimmer", "turn", "splitLines", "spatialErrors", "rover", "bounce", "spin", "yaw"):
         assert checks.pop(key) > 0, key
     # GPU float32 can select an adjacent texel at a boundary.
     assert checks.pop("shader") < 1200 * 700 * 0.001
     assert all(value == 0 for value in checks.values()), checks
 
 
+def exercise_turn(page, width):
+    page.goto(URL+"#stable?path=__proto__&frame=NaN&yaw=Infinity&size=0&count=-1&fit=bad")
+    settle(page)
+    for name, value in dict(path="pan", frame="3", yaw="32", size="128", count="3", fit="fixed").items():
+        assert page.locator("#param-"+name).input_value() == value
+    page.locator("#param-path").select_option("turn")
+    page.locator("#compare").click()
+    page.locator("#param-lines").check()
+    page.locator("#param-mask").check()
+    page.locator("#scan").click()
+    page.wait_for_selector("#peaks:visible", timeout=20000)
+    peak = json.loads(download(page, "#export"))
+    stats = peak["measured"]
+    assert stats["frame"] == 42 and stats["crossChanged"] == stats["changed"] == 41
+    assert stats["pixels"] == 126998 and stats["excluded"] == 5602
+    assert stats["crossings"] == 813 and stats["depthReads"] == 259598
+    assert peak["referenceMeasurements"]["changed"] > stats["changed"]
+    if width == 375:
+        page.locator("#step-back").tap()
+    else:
+        page.locator("#step-back").press("Enter")
+    assert page.locator("#param-frame").input_value() == "41"
+    page.locator("#step-ahead").click()
+    assert json.loads(download(page, "#export")) == peak
+    for w, h in [(812, 375), (375, 812), (width, 900)]:
+        page.set_viewport_size({"width": w, "height": h})
+        settle(page)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert json.loads(download(page, "#export")) == peak
+        page.goto(URL+"#stable")
+        settle(page)
+        page.goto(URL+peak["replay"])
+        settle(page)
+        page.reload()
+        page.wait_for_selector("#scores td")
+        assert json.loads(download(page, "#export")) == peak
+    page.locator("#param-errors").check()
+    assert not page.locator("#param-mask").is_checked()
+    page.locator("#param-yaw").press("End")
+    page.locator("#param-fit").select_option("tight")
+    page.locator("#param-blend").check()
+    page.locator("#param-filter").check()
+    for size in ("32", "256"):
+        page.locator("#param-size").select_option(size)
+        result = json.loads(download(page, "#export"))
+        assert result["measured"]["mapBytes"] == 12*int(size)**2
+        assert result["measured"]["yawDeg"] == 78.75
+        assert result["measured"]["depthReads"] > 4*result["measured"]["floorPixels"]
+        page.reload()
+        page.wait_for_selector("#scores td")
+        assert json.loads(download(page, "#export")) == result
+    page.locator("#param-path").select_option("still")
+    static = json.loads(download(page, "#export"))
+    for key in ("measured", "referenceMeasurements"):
+        assert static[key]["changed"] == static[key]["excluded"] == 0
+    page.locator("#scan").click()
+    page.locator("#clear").click()
+    settle(page)
+    assert page.locator("#scan").is_enabled() and page.locator("#peaks").is_hidden()
+
+
 def exercise(browser, width):
     page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce",
-                            has_touch=width == 375)
+                            has_touch=width == 375, offline=URL.startswith("file:"))
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
@@ -327,6 +392,7 @@ def exercise(browser, width):
     settle(page)
     assert page.locator("#param-passes").input_value() == "1"
     assert page.locator("#param-method").input_value() == "classic"
+    exercise_turn(page, width)
     assert not errors, errors
     print(f"{width}px · {len(LABS)} labs, controls, notes, comparisons, replay, PNG and JSON OK")
     page.close()
