@@ -2,7 +2,7 @@
 // shadow-path.js so the same comparison runs under Bun without a canvas.
 (() => {
   'use strict';
-  const {viaduct,measureShadows,surface,mix,clamp}=GameTricks;
+  const {viaduct,shadowPair,scoreShadows,surface,mix,clamp}=GameTricks;
   const {lens,horizon,eye,vista,architecture}=viaduct;
 
   function splitLines(c,stats) {
@@ -13,7 +13,8 @@
       const y=Math.round(row(d))+.5;
       if(stats.overlapM) {
         c.fillStyle='#79faff40';
-        c.fillRect(0,row(d+.6),600,row(d-.6)-row(d+.6));
+        const start=row(d+stats.overlapM);
+        c.fillRect(0,start,600,row(d-stats.overlapM)-start);
       }
       c.strokeStyle='#8affff';
       c.setLineDash([5,5]);
@@ -32,9 +33,10 @@
   function stable(p,reference=false,preview=false) {
     const w=preview?240:600,h=preview?140:350,c=surface(w,h);
     c.scale(w/600,h/350);
-    vista(c,true);
+    const pair=shadowPair(p,!reference),yaw=pair.current.degrees*Math.PI/180;
+    vista(c,true,yaw);
     const image=c.getImageData(0,0,w,h);
-    const stats=measureShadows(p,!reference,(i,x,z,d,shadow,exact,delta,visible,crossed)=>{
+    const stats=scoreShadows(pair,(i,x,z,d,shadow,exact,delta,visible,crossed)=>{
       const a=Math.abs(x),fog=clamp((d-9)/80);
       const line=a<.055 && Math.abs(z)%4<2.25 || Math.abs(a-2.76)<.05;
       const tile=a>3 && (a%1.4<.035 || Math.abs(z)%1.4<.035);
@@ -54,11 +56,12 @@
       }
     },preview);
     c.putImageData(image,0,0);
-    if(!p.mask && !p.errors) architecture(c,stats.panM,true,stats.yawDeg*Math.PI/180);
+    if(!p.mask && !p.errors) architecture(c,stats.panM,true,yaw);
     if(p.lines) splitLines(c,stats);
     return {paint:ctx=>ctx.drawImage(c.canvas,0,0,1200,700),stats,
       metrics:['Shimmer',(100*stats.shimmer).toFixed(3)+'%','Changed',stats.changed.toLocaleString('en-US')],
-      note:'Eye '+stats.panM.toFixed(3)+' m · Yaw '+(+stats.yawDeg.toFixed(2))+'° · '+stats.mapBytes/1024+' KiB'};
+      note:'Eye '+stats.panM.toFixed(3)+' m · Yaw '+(+stats.yawDeg.toFixed(2))+'° · '+stats.mapBytes/1024+
+        ' KiB · Near texel '+(stats.stepM[0]*100).toFixed(1)+' × '+(stats.zStepM[0]*100).toFixed(1)+' cm'};
   }
   GameTricks.scenes.stable=stable;
 })();

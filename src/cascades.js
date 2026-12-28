@@ -90,12 +90,18 @@
     if(i%3===1) box(0,5.6,z,7,.45,1.1,1);
   }
 
-  function vista(c,night=false) {
+  function vista(c,night=false,yaw=0) {
     c.fillStyle=gradient(c,0,145,night?[[0,'#0a1032'],[.65,'#733975'],[1,'#f78576']]:[[0,'#29799c'],[.65,'#83d6dc'],[1,'#ffe5a7']]);
     c.fillRect(0,0,600,350);
+    // A cylindrical backdrop turns with the eye. Extend the original
+    // seeded panorama without changing the initial view or Lab 18.
+    const scroll=lens*yaw;
+    c.save();
+    c.translate(-scroll,0);
     if(night) {
       const stars=random(22);
       for(let i=0;i<175;i++) disk(c,stars()*600,stars()*90,stars()*.9,'#ffcfe6');
+      if(scroll) for(let i=0;i<175;i++) disk(c,600+stars()*600,stars()*90,stars()*.9,'#ffcfe6');
       glow(c,364,53,79,'#62e9ff69');
       disk(c,364,53,31,'#c6f8ff');
     } else {
@@ -105,12 +111,14 @@
     const rng=random(981);
     for(let j=0;j<3;j++) {
       const ridge=[0,160];
-      for(let x=0;x<=615;x+=15) {
-        const y=96+j*14+Math.sin(.037*x+2*j)*17-24*rng();
+      const extra=random(1917+j);
+      for(let x=0;x<=615+scroll;x+=15) {
+        const y=96+j*14+Math.sin(.037*x+2*j)*17-24*(x<=615?rng():extra());
         ridge.push(x,y,x+6,y);
       }
-      poly(c,night?['#553260','#402858','#231c43'][j]:['#ad9d9e','#bf7964','#934e47'][j],ridge.concat([620,160]));
+      poly(c,night?['#553260','#402858','#231c43'][j]:['#ad9d9e','#bf7964','#934e47'][j],ridge.concat([620+scroll,160]));
     }
+    c.restore();
   }
   const screenPoint=(x,y,z)=>[300+x*lens/z,horizon+(eye-y)*lens/z];
   const neon={

@@ -44,6 +44,11 @@
     last = undefined;
     nextTick = 0;
     get('viewer').classList.toggle('dense',lab.fields.length>4);
+    get('viewer').classList.toggle('inspect',lab.id==='stable');
+    get('inspection').hidden=lab.id!=='stable';
+    get('track').replaceChildren();
+    get('peaks').hidden=true;
+    if(lab.id==='stable' && params.mask) params.errors=false;
     document.title = lab.title+' · GameTricks';
     get('number').textContent = 'Lab '+pad(index+1);
     for (const key of ['category','title','description']) get(key).textContent = lab[key];
@@ -114,6 +119,13 @@
       if (lab.frames && f.key==='frame') showFrame=display;
       input.oninput = () => {
         params[f.key] = toggle ? input.checked : f.options ? input.value : input.valueAsNumber;
+        if(lab.id==='stable') {
+          if(!['frame','mask','errors','lines'].includes(f.key)) get('peaks').hidden=true;
+          if(input.checked && (f.key==='mask' || f.key==='errors')) {
+            const off=f.key==='mask'?'errors':'mask';
+            get('param-'+off).checked=params[off]=false;
+          }
+        }
         if (lab.frames) paused=true;
         display();
         syncFields();
@@ -121,11 +133,17 @@
         invalidate();
       };
       display();
-      get('controls').append(row);
+      get(lab.id==='stable' && f.key==='frame'?'track':'controls').append(row);
     }
     syncFields();
   }
   function syncFields() {
+    if(lab.id==='stable') {
+      get('param-travel').disabled=params.path==='still';
+      get('param-yaw').disabled=params.path!=='turn';
+      get('param-fit').disabled=params.path!=='turn' || !params.yaw;
+      get('param-blend').disabled=get('param-lines').disabled=params.count===1;
+    }
     if(lab.id==='baked') get('rebake').disabled=params.baked===params.lamp;
     if(lab.id==='viewmodel') get('param-toolFov').disabled=!params.isolate;
   }
@@ -144,6 +162,61 @@
     setSliders({baked:params.lamp});
     updateAddress();
   };
+
+  function seekShadow(frame) {
+    paused=true;
+    setSliders({frame:(frame+64)%64});
+    updateAddress();
+  }
+  get('step-back').onclick=()=>seekShadow(params.frame-1);
+  get('step-ahead').onclick=()=>seekShadow(params.frame+1);
+  get('scan').onclick=async()=>{
+    paused=true;
+    viewerControls();
+    updateAddress();
+    const id=revision,button=get('scan'),peaks=get('peaks');
+    button.disabled=true;
+    peaks.hidden=true;
+    let split,shimmer;
+    for(let frame=0;frame<64;frame++) {
+      button.textContent=(frame+1)+' / 64';
+      await new Promise(requestAnimationFrame);
+      if(id!==revision) return;
+      const s=GameTricks.measureShadows({...params,frame});
+      if(s.crossDelta>0 && (!split || s.crossDelta>split.crossDelta)) split=s;
+      // A filtered lookup on an integer-shifted grid can differ by roundoff.
+      if(s.shimmer>1e-12 && (!shimmer || s.shimmer>shimmer.shimmer)) shimmer=s;
+    }
+    peaks.replaceChildren(make('span',split?'Snapped grid':shimmer?'No split changes':'No snapped changes'));
+    const targets=split && split===shimmer ? [['Worst split & shimmer',split]] :
+      [['Worst split',split],['Peak shimmer',shimmer]];
+    for(const [label,s] of targets) {
+      if(!s) continue;
+      const jump=make('button',label+' · '+s.frame);
+      jump.onclick=()=>seekShadow(s.frame);
+      peaks.append(jump);
+    }
+    peaks.hidden=false;
+    seekShadow((split || shimmer || params).frame);
+  };
+
+  function showScores() {
+    const scores=get('scores'),s=current.stats;
+    scores.replaceChildren();
+    for(const view of other?[other,current]:[current]) {
+      const a=view.stats,tr=make('tr');
+      const percent=(v,n)=>(100*v).toFixed(n)+'%';
+      tr.append(make('th',a.snapped?'Snapped':'Free'),make('td',percent(a.shimmer,3)),
+        make('td',percent(a.mae,2)),make('td',percent(a.edges.f1,2)),make('td',a.crossChanged));
+      scores.append(tr);
+    }
+    const count=n=>n.toLocaleString('en-US');
+    get('coverage').textContent=count(s.pixels)+' shared · '+count(s.excluded)+' excluded · '+
+      count(s.crossings)+' crossed a split · '+count(s.depthReads)+' depth reads per grid';
+    get('legend').textContent=params.mask?'Amber shows change, green marks change on a split crossing and blue marks excluded ground.':
+      params.errors?'Amber marks missing shadow and pink marks excess shadow against the exact boxes.':
+      'Lower shimmer and floor error are better. Higher edge F1 means closer agreement within one pixel.';
+  }
 
   // Share the same force controls with keyboard users. Commit one URL per drag.
   function plotPoint(event,dragging) {
@@ -190,6 +263,8 @@
 
   function invalidate() {
     revision++;
+    get('scan').disabled=false;
+    get('scan').textContent='Scan path';
     timing = null;
     get('run').disabled = false;
     get('run').textContent = 'Run benchmark';
@@ -219,9 +294,7 @@
     if (current.note) {
       get('extra').hidden=false;
       get('extra').textContent=current.note;
-      if (lab.id==='stable' && other) {
-        get('extra').textContent+=' · Free grid '+(100*other.stats.shimmer).toFixed(3)+'%';
-      }
+      if (lab.id==='stable') showScores();
       if (lab.id==='cascades' && other) {
         get('extra').textContent+=' · One map near error '+(100*other.stats.nearMae).toFixed(2)+'%';
       }
@@ -310,6 +383,7 @@
       ' ms · Estimate '+timing.medianApproximationMs.toFixed(2)+' ms';
   };
   get('motion').onclick=()=>{
+    if(get('scan').disabled) invalidate();
     paused=!paused;
     if(lab.frames && paused) updateAddress();
     viewerControls();

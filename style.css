@@ -206,3 +206,37 @@ dialog code { display:block; white-space:pre-wrap; color:var(--mint); background
 .field input:disabled { cursor:default }
 #scene.interactive { cursor:crosshair; touch-action:none }
 #rebake:disabled { opacity:.5; cursor:default }
+
+/* Keep frame controls and both scores next to the receiver on narrow screens. */
+#viewer.inspect:not(.big) { grid-template-rows:1fr auto; background:#101216 }
+#viewer.big #inspection { display:none }
+#inspection { width:100%; padding:15px 20px; background:var(--pane); border-top:1px solid var(--line) }
+#scrub,#peaks { display:flex; align-items:center; gap:10px }
+#track { flex:1; min-width:0 }
+#track .field { gap:0 }
+#track input { height:24px }
+#scan,#peaks button { min-height:39px; padding:0 13px; color:var(--mint); border:1px solid #454c52 }
+#scan:hover,#peaks button:hover { background:#292e34 }
+#peaks { margin-top:10px; flex-wrap:wrap; color:var(--quiet); font-size:13px }
+#inspection table { width:100%; margin:12px 0 6px; border-collapse:collapse; font:14px var(--mono); text-align:right }
+#inspection th { color:#bec5ce; font:500 13px Arial,sans-serif }
+#inspection :is(td,th) { padding:5px 0 }
+#inspection tr>:first-child { text-align:left }
+#scores :last-child>td { color:var(--mint) }
+#inspection p { color:#bec5ce; font-size:13px; line-height:1.5 }
+#legend { margin-top:4px }
+#viewer.inspect + aside .switch { min-height:28px }
+@media(min-width:921px) {
+  #viewer.inspect + aside #controls { gap:7px; padding:12px 0 }
+  #viewer.inspect + aside .field:has(select) { flex-flow:row; align-items:center; justify-content:space-between }
+  #viewer.inspect + aside select { width:58%; font-size:13px }
+}
+@media(max-width:650px) {
+  #inspection { padding:10px }
+  #scrub { gap:6px }
+  #scan,#peaks button { padding:0 7px; font-size:12px }
+  #inspection table { font-size:12px }
+  #inspection th { font-size:11px }
+  #inspection p { font-size:12px }
+  #viewer.inspect + aside .switch { min-height:36px }
+}
