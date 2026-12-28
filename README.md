@@ -2,7 +2,7 @@
 
 **QSOL-IMC · Experimental game development**
 
-[Run the labs](https://qsolkcb.github.io/GameTricks/) · [Video notes and references](docs/SOURCES.md) · [Measurements](docs/RESULTS.md) · [Apache 2.0](LICENSE)
+[Run the labs](https://qsolkcb.github.io/GameTricks/) · [Video notes and references](docs/SOURCES.md) · [Measurements](docs/RESULTS.md) · [Roadmap](ROADMAP.md) · [Apache 2.0](LICENSE)
 
 Can you spot the moment a mountain loses three quarters of its triangles? Does a bit trick still beat the browser's square root? Change one variable, compare the result, and keep the measurements for the game that might use it.
 
