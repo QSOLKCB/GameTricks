@@ -2,7 +2,7 @@
 // No DOM or persistent frame history. Reconstruct both poses for random access.
 (() => {
   'use strict';
-  const {viaduct,casterDepth,splits,cascadeIndex,rasterMap,mapShadow,movingMaps,snapCentre,mix}=GameTricks;
+  const {viaduct,casterDepth,splits,cascadeIndex,rasterMap,mapShadow,movingMaps,snapIndex,mix}=GameTricks;
   const {near,far,eye,lens,horizon,boxes,sz}=viaduct;
   const slope=300/lens, bottom=eye*lens/(350-horizon), sx=-1.25;
   const sizes=[32,64,128,256];
@@ -53,11 +53,11 @@
       const length=Math.max(0,...sweep.map(b=>b.length));
       return view=>{
         const b=bounds(view), dx=(width||b.width)/(n-2), dz=(length||b.length)/(n-2);
-        const align=(x,d)=>snapped?snapCentre(x,d):x;
-        const x=align(b.x+view.pan,dx);
+        const x=b.x+view.pan;
+        if(!snapped) return rasterMap(boxes,lo,hi,n,sx,x-n/2*dx,b.z-n/2*dz,dx,dz);
         const anchor=(lo+hi)/2;
-        const z=anchor+align(b.z-anchor,dz);
-        return rasterMap(boxes,lo,hi,n,sx,x-n/2*dx,z-n/2*dz,dx,dz);
+        const col=snapIndex(x,dx)-n/2,row=snapIndex(b.z-anchor,dz)-n/2;
+        return rasterMap(boxes,lo,hi,n,sx,col*dx,anchor+row*dz,dx,dz,{col,row,anchor});
       };
     });
     const maps=view=>!turning && !overlap ? movingMaps(ends,n,view.pan,snapped) : slices.map(make=>make(view));

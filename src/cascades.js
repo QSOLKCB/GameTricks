@@ -27,13 +27,16 @@
     const high=Math.min(box.y1,(box.x0-x)/sx,(box.z1-z)/sz);
     return low<high ? high : 0;
   }
-  function makeMap(boxes,start,end,n,sx,centre=0) {
+  function makeMap(boxes,start,end,n,sx,centre=0,snapped=false) {
     // Fit the camera slice at ground level, with a one-texel filtering gutter.
     const right=end*300/lens, dx=2*right/(n-2), dz=(end-start)/(n-2);
-    return rasterMap(boxes,start,end,n,sx,centre-right-dx,start-dz,dx,dz);
+    const index=snapped?snapIndex(centre,dx):0;
+    const grid=snapped?{col:index-n/2,row:-1,anchor:start}:null;
+    const left=(snapped?index*dx:centre)-right-dx;
+    return rasterMap(boxes,start,end,n,sx,left,start-dz,dx,dz,grid);
   }
 
-  function rasterMap(boxes,start,end,n,sx,left,top,dx,dz) {
+  function rasterMap(boxes,start,end,n,sx,left,top,dx,dz,grid=null) {
     const depth=new Float32Array(n*n);
     for(const b of boxes) {
       // Include casters outside the slice whenever their shadow reaches it.
@@ -43,31 +46,33 @@
       const j1=Math.min(n-1,Math.floor((b.z1-sz*b.y0-top)/dz));
       for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++) {
         const k=j*n+i;
-        const y=casterDepth(b,left+(i+.5)*dx,top+(j+.5)*dz,sx);
+        const x=grid?(grid.col+i+.5)*dx:left+(i+.5)*dx;
+        const z=grid?grid.anchor+(grid.row+j+.5)*dz:top+(j+.5)*dz;
+        const y=casterDepth(b,x,z,sx);
         if(y>depth[k]) depth[k]=y;
       }
     }
-    return {start,end,n,dx,dz,left,top,depth};
+    return {start,end,n,dx,dz,left,top,depth,grid};
   }
-  function snapCentre(x,step) {
+  function snapIndex(x,step) {
     if(!Number.isFinite(x) || !Number.isFinite(step) || step<=0 || !Number.isFinite(x/step))
       throw new RangeError('Expected a finite coordinate and positive texel spacing');
-    return Math.round(x/step)*step;
+    return Math.round(x/step);
   }
+  const snapCentre=(x,step)=>snapIndex(x,step)*step;
 
   function movingMaps(ends,n,pan,snap) {
-    return ends.slice(1).map((end,i)=>{
-      const step=2*(end*300/lens)/(n-2);
-      const centre=snap?snapCentre(pan,step):pan;
-      return makeMap(boxes,ends[i],end,n,-1.25,centre);
-    });
+    return ends.slice(1).map((end,i)=>makeMap(boxes,ends[i],end,n,-1.25,pan,snap));
   }
 
   function mapShadow(map,x,z,filtered) {
-    const {n,dx,dz,left,top,depth}=map;
-    const u=(x-left)/dx-.5, v=(z-top)/dz-.5;
-    if(!filtered) return +(depth[Math.round(v)*n+Math.round(u)]>0);
-    const i=Math.floor(u), j=Math.floor(v), k=j*n+i;
+    const {n,dx,dz,left,top,depth,grid}=map;
+    // Round once in the common lattice, then subtract the integer crop.
+    // Subtracting a floating origin first can reverse a nearest tie.
+    const u=(grid?x:x-left)/dx-.5, v=(z-(grid?grid.anchor:top))/dz-.5;
+    const offset=grid?grid.row*n+grid.col:0;
+    if(!filtered) return +(depth[Math.round(v)*n+Math.round(u)-offset]>0);
+    const i=Math.floor(u), j=Math.floor(v), k=j*n+i-offset;
     const a=mix(+(depth[k]>0),+(depth[k+1]>0),u-i);
     const b=mix(+(depth[k+n]>0),+(depth[k+n+1]>0),u-i);
     return mix(a,b,v-j);
@@ -218,7 +223,7 @@
       metrics:['Near error',(stats.nearMae*100).toFixed(2)+'%','Depth maps',mapBytes/1024+' KiB'],
       note:'Floor error '+(stats.mae*100).toFixed(2)+'% · Splits '+ends.map(d=>+d.toFixed(1)).join(' / ')+' m'};
   }
-  Object.assign(GameTricks,{splits,cascadeIndex,casterDepth,makeMap,rasterMap,mapShadow,snapCentre,movingMaps});
+  Object.assign(GameTricks,{splits,cascadeIndex,casterDepth,makeMap,rasterMap,mapShadow,snapIndex,snapCentre,movingMaps});
   GameTricks.viaduct={near,far,lens,horizon,eye,sz,boxes,vista,architecture};
   GameTricks.scenes.cascades=cascades;
 })();

@@ -123,11 +123,27 @@ test('an independent previous-screen projection and exhaustive geometry check th
   expect(changed).toBeGreaterThan(0);
 });
 
+test('a receiver exactly at X=0 selects the same world cell after a crop shift',()=>{
+  const p={...turn,frame:56,travel:1,yaw:78,size:256,count:1};
+  const {now,old}=shadowPair(p);
+  const z=13.818181818181818;
+  // Local floating-point coordinates used to round 125.49999999999999
+  // down while rounding 111.5 up, flipping pixel 124472 with no split.
+  for(const x of [-1e-12,0,1e-12]) for(const filter of [false,true])
+    expect(mapShadow(now[0],x,z,filter)).toBe(mapShadow(old[0],x,z,filter));
+  expect(mapShadow(now[0],0,z,false)).toBe(1);
+  expect(measureShadows(p).changed).toBe(0);
+  expect(measureShadows({...p,filter:true}).shimmer).toBe(0);
+});
+
 test('faults distinguish a stationary displaced shadow from a corrupted prior mask',()=>{
   const pair=shadowPair({...turn,path:'still'});
   const clean=scoreShadows(pair);
   // Translate both grids by three texels without updating their depths.
-  for(const m of [...pair.old,...pair.now]) m.left+=3*m.dx;
+  for(const m of [...pair.old,...pair.now]) {
+    m.grid.col+=3;
+    m.left+=3*m.dx;
+  }
   const shifted=scoreShadows(pair);
   expect(shifted.changed).toBe(0);
   expect(shifted.mae).toBeGreaterThan(3*clean.mae);
