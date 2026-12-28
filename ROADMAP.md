@@ -2,20 +2,22 @@
 
 [Run the experiments](index.html) · [All 26 comparisons](README.md) · [Measured results](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
 
-**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. The work below is proposed. Keep the existing settings and results available so a change in the reference remains visible.
+**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. R001 has software evidence. Later missions remain proposed. Keep the existing settings and results available so a change in the reference remains visible.
 
 ## First · Can a shadow stay still through a turn?
 
-[Lab 22](src/stable.js) moved the camera sideways. At frame 3 the free grid changed 2,668 ground samples and the snapped grid changed none. A turn changes the shadow footprint. That is the next test before recommending the method for a moving camera in 3D Lab.
+[Lab 22](src/stable.js) moved the camera sideways. At frame 3 the free grid changed 2,668 ground samples and the snapped grid changed none. A turn changes the shadow footprint. GAMETRICKS-R001 tested a turning camera against the same geometry. See the [report](docs/R001.md) and [worst crossing](docs/r001-crossing.png).
 
-- [ ] Save a short camera path with a stationary hold, the existing pan, a turn across a cascade split and a return to the first pose. Include the frame in the exported settings.
-- [ ] Replay with free and snapped grids at the same map size. Compare shadow coverage at world positions visible in both frames. Exclude newly revealed ground and report how much was excluded.
-- [ ] Measure edge error against [Lab 18](src/cascades.js) at matching poses, alongside shimmer, atlas bytes and median and 95th-percentile frame time. Keep the worst frame and its neighbour.
-- [ ] Turn the camera motion off. Any change in the static shadow mask needs a reproducer. Reload the exported turn offline and check the same frame again.
+- [x] Save a short camera path with a stationary hold, the existing pan, a turn across a cascade split and a return to the first pose. Include the frame in the exported settings.
+- [x] Replay with free and snapped grids at the same map size. Compare shadow coverage at world positions visible in both frames. Exclude newly revealed ground and report how much was excluded.
+- [x] Measure edge error against [Lab 18](src/cascades.js) at matching poses, alongside shimmer, atlas bytes and median and 95th-percentile frame time. Keep the worst frame and its neighbour.
+- [x] Turn the camera motion off. Any change in the static shadow mask needs a reproducer. Reload the exported turn offline and check the same frame again.
 
-Publish a side-by-side crop of the worst split crossing. Recommend snapping only for the paths where the stability gain survives an edge-quality check. A stationary but visibly displaced shadow is a failed comparison.
+A stationary but visibly displaced shadow is a failed comparison. On the 32° path a fixed grid removed within-slice flips. It still changed samples at the boundaries. The 32² maps lost too much edge detail to recommend. Check the receiver and budget in each destination.
 
 ## Next · Where does screen-space lighting fail?
+
+GAMETRICKS-R002 · Screen-space lighting
 
 | Existing experiment | Change one input | Decision to make |
 | --- | --- | --- |
@@ -27,6 +29,8 @@ Keep independent geometry tests in the scoring path. Feeding ground truth back i
 
 ## Then · Will the split-road car hold a line?
 
+GAMETRICKS-R003 · Vehicle dynamics
+
 [Lab 26](src/control.js) measures a yaw moment while travelling straight. Add an optional turning model to this experiment. Keep the original straight run as a control.
 
 1. Feed the four forces into a bounded yaw and lateral-motion step. Publish the assumed inertia, units, sign convention and step size.
@@ -35,6 +39,14 @@ Keep independent geometry tests in the scoring path. Feeding ground truth back i
 
 ## Reuse in an existing game
 
+GAMETRICKS-R004 · Integration and qualification
+
 For each successful change, add a minimal input and expected output beside the relevant [tests](tests/), then document the smallest callable function, units and failure case in the [porting notes](README.md#take-a-technique-into-a-game). Include the source revision and licence when sharing it. A consumer such as Outruin 3D should be able to try the calculation locally without importing this site's UI.
 
 Run the original comparisons and the new boundary cases with Bun. Check the exported settings from both the local HTML and the project path. Record browser, device, viewport, warm-up and sample count with timings. Keep results from a destination game separate from timings in this workshop.
+
+### Follow-up experiments from the audit
+
+- In Lab 22, cache the shared floor projection and exact mask for both grids. Require identical score fields and image bytes on all 64 turn frames at 32² and 256². Compare median and p95 with the same readback settings and include extra memory.
+- In Labs 21, 25 and 26, try steps that do not divide the 10 ms control period. Require explicit rejection or exact control times, finite state and a bounded cutoff. Keep the existing 1 ms and 0.5 ms traces as controls.
+- In Lab 22, vary the overlap width while keeping both atlas footprints fixed. Compare split change, whole-path shimmer and edge F1 to the hard split on the same texels. Require a lower peak split change without increased mean shimmer or reduced F1 before adopting a default.

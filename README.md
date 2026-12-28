@@ -31,13 +31,19 @@ Can you spot the moment a mountain loses three quarters of its triangles? Does a
 | [19 · Temporal shadow reuse](https://qsolkcb.github.io/GameTricks/#reuse?compare=true&motion=false&reject=false) | Play with both safeguards off. Enable rejection and then follow the shadow. | Measure when a longer history produces ghosting instead of reducing noise. |
 | [20 · Dynamic tyre loads](https://qsolkcb.github.io/GameTricks/#loads?compare=true&frame=18) | Scrub the front-left bump and reverse the turn. | Check each tyre’s available grip against the fixed-load estimate. |
 | [21 · Anti-lock braking](https://qsolkcb.github.io/GameTricks/#abs?compare=true) | Compare full braking, a light pedal and no pedal. | Watch slip and pressure, compare wheel lock and check whether each car stops within 20 s. |
-| [22 · Stabilised shadow cascades](https://qsolkcb.github.io/GameTricks/#stable?compare=true&mask=true) | Play the camera pan. Turn off Highlight changes to see the pillars. | Count changes at the same road positions as the shadow grids move. |
+| [22 · Stabilised shadow cascades](https://qsolkcb.github.io/GameTricks/#stable?compare=true&mask=true) | Replay the original pan or [inspect the turn at frame 42](https://qsolkcb.github.io/GameTricks/#stable?path=turn&frame=42&compare=true&mask=true&cut=22). Step back one frame. | Compare shimmer with floor error and edge agreement. Try a tighter grid or blend across splits. |
 | [23 · Contact shadows](https://qsolkcb.github.io/GameTricks/#contact?compare=true&view=errors) | Reduce depth thickness, then try lifting the rover. | Use the geometry check to distinguish missed blockers in amber from false hits in pink. |
 | [24 · Screen-space global illumination](https://qsolkcb.github.io/GameTricks/#ssgi?compare=true) | Isolate the bounce and crop the bright panels out of the ray search. | Watch for lost colour, noise and leaking light at edges. |
 | [25 · Traction control](https://qsolkcb.github.io/GameTricks/#traction?compare=true) | Scrub past the change of grip at one second. Try a higher slip target. | Compare wheelspin duration and road speed after four seconds. |
 | [26 · Four-wheel ABS](https://qsolkcb.github.io/GameTricks/#splitabs?compare=true) | Swap left and right friction, then pair the valves by axle. | Check the direction and peak of the yaw moment alongside stopping distance. |
 
 Each lab includes **How it works**, a reference mode, the limits of the experiment and a starting point for porting it. **Export result** saves a local JSON record with settings, measurements and a replay fragment. Paste the fragment after the site URL or the local HTML filename to restore the settings. Labs 10, 19–22, 25 and 26 pause on export and record the selected frame. Timings and free-running animation phases can change on replay.
+
+### Inspect the turn
+
+In Lab 22 choose **Hold, pan, turn & return**, enable **Compare** and select **Scan path**. The scan stops at the worst snapped split crossing when one exists. Drag the divider across the left-hand pillars. **Highlight changes** marks changes at a split in green. **Show spatial errors** reveals missing and excess shadow even at a standstill. Export the selected frame and append the JSON `replay` value to the local HTML filename to restore it.
+
+The [R001 engineering report](docs/R001.md) includes the [worst crossing and its neighbour](docs/r001-crossing.png), [per-frame measurements](docs/r001-frames.csv) and the cost of adding the geometry checks.
 
 ## Run offline
 
@@ -57,7 +63,7 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 - [Tyre grip](src/grip.js) exposes `tyreGrip({longitudinal, lateral, load, mu})`. Use kN for both requests and the non-negative contact load. To feed it a sample from Lab 04, divide the suspension load in newtons by 1,000.
 - [Volume integration](src/volume.js), [directional shadow maps](src/cascades.js) and [shadow history](src/reuse.js) expose separate functions for ray integration, depth sampling and temporal averaging.
 - [Vehicle dynamics](src/vehicle.js) keeps the load and ABS simulations independent of [chart rendering](src/wheels.js). Lab 20 feeds the existing spring and friction circle into a four-wheel manoeuvre. Lab 21 isolates slip control on one fixed-load corner.
-- [Stabilised cascades](src/stable.js) reuse the directional atlas and snap each slice separately. [Screen lighting](src/screen.js) shares a finite depth march between contact shadows and a one-bounce diffuse gather. The geometry reference is only used for scoring.
+- [Shadow paths](src/shadow-path.js) expose `shadowPose`, `shadowPair`, `measureShadows` and `edgeScore`. Try `GameTricks.snapCentre(.31,.2)` for a 0.4 m centre on a 20 cm grid. Keep pitch fixed through a turn and check the [failure cases and porting example](docs/R001.md#porting). [Screen lighting](src/screen.js) shares a finite depth march between contact shadows and a one-bounce diffuse gather. The geometry reference is only used for scoring.
 - [Wheel controllers](src/control.js) expose `tractionRun` and `splitRun`. Both return 10 ms samples and summary statistics without needing a canvas. [Telemetry](src/telemetry.js) replays these samples without rerunning physics on every frame.
 - [gt_rsqrt.h](include/gt_rsqrt.h) provides a C99 implementation for the two inverse square root constants. It uses `memcpy` for representation transfer. On supported IEEE 754 platforms, try `gt_rsqrt(length_squared, GT_RSQRT_CLASSIC, 1)`. Check for zero length before normalising a vector. Use normal floating-point semantics and disable contraction when comparing bits.
 - [The first measurements](docs/RESULTS.md) include browser timings, test commands and an example where the classic approximation cost more than the native expression.
@@ -73,6 +79,6 @@ From the repository root, run `bun test` with Bun 1.3.6 and a C99 compiler named
 3. Add the controls, default inputs, comparison labels and limitations to [labs.js](src/labs.js). Record the inspiration and distinguish an observed effect from a proposed implementation.
 4. Test a known case, a boundary and a failure mode. Check the exported settings and replay the scene. Before adopting it, measure on the destination engine with representative content.
 
-Future experiments could rotate the shadow camera, fill missing screen-space light with probes, or let the split-road car turn under unequal braking forces.
+The [refinement roadmap](ROADMAP.md) keeps the next lighting, vehicle and integration work in the existing experiments.
 
 Original code and generated examples are distributed under [Apache 2.0](LICENSE). Referenced videos, papers and guides remain with their respective owners.
