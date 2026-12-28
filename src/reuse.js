@@ -88,8 +88,9 @@
   // Bounds include the entire silhouette plus the largest disc (16 px).
   // Extra transparent columns on both sides keep offset reads in padding.
   const localIndex=(x,y,cx)=>(y-cy+size/2)*size+x-cx+size/2;
-  function shadowFrame(frame,travel,radius) {
-    const cx=centre(frame,travel), key=[frame,cx].join('/');
+  function shadowFrame(frame,travel,radius,cut) {
+    const offset=cut ? (frame<40?72:-72) : 0;
+    const motionX=centre(frame,travel),cx=motionX+offset,key=[frame,cx,offset].join('/');
     if(cache.has(key)) return cache.get(key);
     const noise=random(0x74d38+frame*371), samples=new Uint8Array(w*h);
     const hard=new Uint8Array(w*h);
@@ -101,7 +102,7 @@
         hard[i]=mask[m];
       }
     }
-    const result={cx,samples,hard};
+    const result={cx,motionX,offset,samples,hard};
     if(cache.size>=24) cache.delete(cache.keys().next().value);
     cache.set(key,result);
     return result;
@@ -116,7 +117,8 @@
       const x=i%width;
       let sum=current.samples[i], count=1;
       for(let k=1;k<frames.length;k++) {
-        const old=frames[k], shift=motion ? old.cx-current.cx : 0;
+        // The game's object velocity does not describe a camera teleport.
+        const old=frames[k], shift=motion ? (old.motionX??old.cx)-(current.motionX??current.cx) : 0;
         if(x+shift<0 || x+shift>=width) { outside++; continue; }
         const j=i+shift;
         if(reject && old.hard[j]!==current.hard[i]) { rejected++; continue; }
@@ -127,33 +129,86 @@
     return {values,rejected,outside,reused:n*(frames.length-1)-rejected-outside};
   }
 
+  // Compare retained history with a reconstruction starting at the cut.
+  // This isolates old history from the noise in the current sample.
+  function cutError(kept,reset) {
+    if(!kept.length || kept.length!==reset.length) throw new RangeError('Expected equal masks');
+    let changed=0,total=0;
+    for(let i=0;i<kept.length;i++) {
+      const difference=Math.abs(kept[i]-reset[i]);
+      if(difference>1/255) changed++;
+      total+=difference;
+    }
+    return {changed,mae:total/kept.length};
+  }
+  function historyWindow(frame,count,camera) {
+    if(!Number.isInteger(frame) || frame<0 || frame>=period ||
+       !Number.isInteger(count) || count<1 || count>12 || !['loop','keep','reset'].includes(camera))
+      throw new RangeError('Invalid shadow history');
+    return camera==='reset'?Math.min(count,1+frame%40):count;
+  }
+  function reconstruct(p,frame,camera) {
+    const length=historyWindow(frame,p.history,camera);
+    const frames=Array.from({length},(_,k)=>shadowFrame((frame-k+period)%period,p.travel,p.radius,camera!=='loop'));
+    return {...resolveShadow(frames,w,p.motion,p.reject),length,current:frames[0]};
+  }
+  let studyKey,study;
+  function recovery(p) {
+    const start=p.frame<40?0:40;
+    const key=[start,p.travel,p.history,p.radius,p.motion,p.reject].join('/');
+    if(key!==studyKey) {
+      const curve=[];
+      let recoveryFrames=0;
+      for(let frame=start;frame<start+p.history;frame++) {
+        const kept=reconstruct(p,frame,'keep'),reset=reconstruct(p,frame,'reset');
+        const diff=cutError(kept.values,reset.values);
+        if(diff.changed) recoveryFrames=frame-start+1;
+        curve.push({frame,...diff});
+      }
+      study={curve,recoveryFrames};
+      studyKey=key;
+    }
+    return study;
+  }
+
   function reuse(p,reference=false) {
     prepare(p.radius);
-    const frames=Array.from({length:reference?1:p.history},(_,k)=>
-      shadowFrame((p.frame-k+period)%period,p.travel,p.radius));
-    const {cx}=frames[0];
-    const {values,rejected,outside,reused}=resolveShadow(frames,w,p.motion,p.reject);
+    const camera=p.camera??'loop',cut=camera!=='loop';
+    const run=reconstruct(reference?{...p,history:1}:p,p.frame,camera);
+    const {cx,offset}=run.current;
+    const {values,rejected,outside,reused}=run;
+    const reset=cut && camera==='keep' && !reference && p.frame%40<p.history-1 ?
+      reconstruct(p,p.frame,'reset').values : values;
     const c=surface(w,h), out=c.createImageData(w,h);
     let total=0;
     for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
-      const i=y*w+x, v=values[i];
+      const i=y*w+x,v=values[i],tile=y*w+(x-offset+w)%w;
       const truth=Math.abs(x-cx)<size/2 && y>=cy-70 && y<cy+60 ? target[localIndex(x,y,cx)] : 0;
       total+=Math.abs(v-truth);
       for(let k=0;k<3;k++) {
-        out.data[4*i+k]=p.only?255*(1-v):ground[4*i+k]*(1-v*(.87-.11*k));
+        const lit=p.only?255*(1-v):ground[4*tile+k]*(1-v*(.87-.11*k));
+        out.data[4*i+k]=cut && p.residual ? .18*lit+Math.abs(v-reset[i])*[210,109,28][k] : lit;
       }
       out.data[4*i+3]=255;
     }
     c.putImageData(out,0,0);
-    if(!p.only) {
+    if(!p.only && !(cut && p.residual)) {
       c.translate(cx-16,81); aircraft(c);
       for(const x of [-28,28]) glow(c,x,31,12,'#41e5ffab');
     }
-    const stats={frame:p.frame,window:frames.length,mae:total/(w*h),rejected,outside,reused};
+    const stats={frame:p.frame,window:run.length,mae:total/(w*h),rejected,outside,reused};
+    if(cut) {
+      const {changed,mae}=cutError(values,reset);
+      const retained=!reference && camera==='keep';
+      const {curve,recoveryFrames}=recovery(p);
+      Object.assign(stats,{offsetPx:offset,age:p.frame%40,ghostPixels:changed,ghostMae:mae,
+        recoveryFrames:retained?recoveryFrames:0,retainedCurve:curve});
+    }
     return {paint:ctx=>ctx.drawImage(c.canvas,0,0,1200,700),stats,
       metrics:['Mask error',(100*stats.mae).toFixed(2)+'%','Reused',reused.toLocaleString('en-US')],
-      note:rejected.toLocaleString('en-US')+' changed samples rejected · '+outside.toLocaleString('en-US')+' outside view'};
+      note:cut?stats.ghostPixels.toLocaleString('en-US')+' residual pixels · '+run.length+' frames in window':
+        rejected.toLocaleString('en-US')+' changed samples rejected · '+outside.toLocaleString('en-US')+' outside view'};
   }
-  GameTricks.resolveShadow=resolveShadow;
+  Object.assign(GameTricks,{resolveShadow,cutError,historyWindow});
   GameTricks.scenes.reuse=reuse;
 })();
