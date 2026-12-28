@@ -30,7 +30,11 @@
   function makeMap(boxes,start,end,n,sx,centre=0) {
     // Fit the camera slice at ground level, with a one-texel filtering gutter.
     const right=end*300/lens, dx=2*right/(n-2), dz=(end-start)/(n-2);
-    const left=centre-right-dx, top=start-dz, depth=new Float32Array(n*n);
+    return rasterMap(boxes,start,end,n,sx,centre-right-dx,start-dz,dx,dz);
+  }
+
+  function rasterMap(boxes,start,end,n,sx,left,top,dx,dz) {
+    const depth=new Float32Array(n*n);
     for(const b of boxes) {
       // Include casters outside the slice whenever their shadow reaches it.
       const i0=Math.max(0,Math.floor((b.x0-sx*b.y0-left)/dx));
@@ -45,6 +49,20 @@
     }
     return {start,end,n,dx,dz,left,top,depth};
   }
+  function snapCentre(x,step) {
+    if(!Number.isFinite(x) || !Number.isFinite(step) || step<=0 || !Number.isFinite(x/step))
+      throw new RangeError('Expected a finite coordinate and positive texel spacing');
+    return Math.round(x/step)*step;
+  }
+
+  function movingMaps(ends,n,pan,snap) {
+    return ends.slice(1).map((end,i)=>{
+      const step=2*(end*300/lens)/(n-2);
+      const centre=snap?snapCentre(pan,step):pan;
+      return makeMap(boxes,ends[i],end,n,-1.25,centre);
+    });
+  }
+
   function mapShadow(map,x,z,filtered) {
     const {n,dx,dz,left,top,depth}=map;
     const u=(x-left)/dx-.5, v=(z-top)/dz-.5;
@@ -100,16 +118,36 @@
     '#ffb556':'#7087be','#ffcb7b':'#7167a1','#ffd87d':'#66f9ff',
     '#ed954a':'#ff64ab','#fff1ae':'#8bffff','#eb854d':'#764f98'
   };
-  function architecture(c,pan=0,night=false) {
+  // Clip in camera space before division. A large yaw can put a corner
+  // behind the eye while the opposite edge is still on screen.
+  function projectFace(points,pan,sin,cos) {
+    const face=points.map(([x,y,z])=>[(x-pan)*cos-z*sin,y,(x-pan)*sin+z*cos]);
+    const projected=[],clip=.1;
+    let a=face.at(-1);
+    for(const b of face) {
+      if((a[2]<clip)!==(b[2]<clip)) {
+        const t=(clip-a[2])/(b[2]-a[2]);
+        projected.push(...screenPoint(mix(a[0],b[0],t),mix(a[1],b[1],t),clip));
+      }
+      if(b[2]>=clip) projected.push(...screenPoint(...b));
+      a=b;
+    }
+    return projected;
+  }
+  function architecture(c,pan=0,night=false,yaw=0) {
+    const sin=Math.sin(yaw),cos=Math.cos(yaw),slope=300/lens;
     const ink=['#653636','#492d3b','#194754'];
     const sandstone=['#ce6743','#974137','#2e9a9c'];
     for(const b of boxes.slice().sort((a,b)=>(b.z0+b.z1)-(a.z0+a.z1))) {
       const {x0,x1,z0,z1,y0,y1,material:m}=b;
+      if(yaw && (x1-pan)*(cos+slope*sin)+z0*(slope*cos-sin)<0 &&
+                (x1-pan)*(cos+slope*sin)+z1*(slope*cos-sin)<0) continue;
       const quad=(col,...xyz)=>{
         const haze=clamp((z0-8)/95);
         if(night) col=neon[col]||'#23203b';
         const rgb=(night?[157,73,158]:[255,193,146]).map((fog,k)=>Math.round(mix(parseInt(col.slice(1+2*k,3+2*k),16),fog,haze)));
-        poly(c,'rgb('+rgb.join(',')+')',xyz.flatMap(([x,y,z])=>screenPoint(x-pan,y,z)));
+        const face=yaw ? projectFace(xyz,pan,sin,cos) : xyz.flatMap(([x,y,z])=>screenPoint(x-pan,y,z));
+        if(face.length) poly(c,'rgb('+rgb.join(',')+')',face);
       };
       const front=(col,lo,hi)=>quad(col,[x0,lo,z0],[x1,lo,z0],[x1,hi,z0],[x0,hi,z0]);
       if(x1<pan || x0>pan) {
@@ -172,7 +210,7 @@
       metrics:['Near error',(stats.nearMae*100).toFixed(2)+'%','Depth maps',mapBytes/1024+' KiB'],
       note:'Floor error '+(stats.mae*100).toFixed(2)+'% · Splits '+ends.map(d=>+d.toFixed(1)).join(' / ')+' m'};
   }
-  Object.assign(GameTricks,{splits,cascadeIndex,casterDepth,makeMap,mapShadow});
-  GameTricks.viaduct={near,far,lens,horizon,eye,boxes,vista,architecture};
+  Object.assign(GameTricks,{splits,cascadeIndex,casterDepth,makeMap,rasterMap,mapShadow,snapCentre,movingMaps});
+  GameTricks.viaduct={near,far,lens,horizon,eye,sz,boxes,vista,architecture};
   GameTricks.scenes.cascades=cascades;
 })();
