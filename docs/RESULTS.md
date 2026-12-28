@@ -203,7 +203,7 @@ On 29 December 2026 the original pan reproduced all 64 frames’ exported numeri
 | Grid | Shimmer | Changed per frame | Floor MAE | Edge F1 within one pixel |
 | --- | ---: | ---: | ---: | ---: |
 | Free | 1.99306% | 2,561.84 | 2.0933% | 94.63% |
-| Snapped | 0.00347% | 4.41 | 2.1089% | 94.49% |
+| Snapped | 0.00347% | 4.41 | 2.1088% | 94.49% |
 
 All 282 snapped changes occurred on cascade crossings. At frame 42, 41 of 813 crossing samples flipped on the snapped grid and 37 on the free grid. Free also changed 3,600 samples within slices. See the [paired crops, alternate fits, timings and limitations](R001.md) and [raw frames](r001-frames.csv).
 
