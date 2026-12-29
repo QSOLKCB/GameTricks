@@ -261,3 +261,29 @@ dialog code { display:block; white-space:pre-wrap; color:var(--mint); background
   #lighting { padding:10px }
   #study-axis,#study-note,#study-values { font-size:12px; gap:5px 12px }
 }
+
+#viewer.driving:not(.big) { grid-template-rows:1fr auto }
+#viewer.big #drive { display:none }
+#drive { width:100%; min-width:0; padding:14px 18px; background:var(--pane); border-top:1px solid var(--line) }
+#drive-live { display:none }
+.drive-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:14px }
+.drive-tools strong { margin-right:auto }
+.drive-tools :is(button,a) { color:var(--mint); padding:10px; border:1px solid #454c52; border-radius:7px }
+.drive-tools :is(button,a):hover { background:#292e34 }
+#drive table { width:100%; margin:10px 0 6px; border-collapse:collapse; font:14px var(--mono); text-align:right }
+#drive th,#drive-note { font:13px/1.4 Arial,sans-serif; color:#bec5ce }
+#drive-gap { margin-top:5px; font:13px/1.4 Arial,sans-serif; color:#63e3f5 }
+#drive :is(th,td) { padding:4px 0; white-space:nowrap }
+#drive tr>:first-child { text-align:left }
+#drive-scores tr:first-child { color:var(--mint) }
+#drive-scores tr:nth-child(2) { color:#ffb44e }
+#drive-scores tr:nth-child(3) { border-top:1px solid var(--line) }
+#viewer.driving + aside .switch { min-height:30px }
+@media(max-width:650px) {
+  #drive { padding:10px }
+  #drive-live { display:block; font:clamp(10px,3.15vw,13px)/1.5 var(--mono); color:var(--mint); margin-bottom:10px }
+  .drive-tools strong { width:100% }
+  .drive-tools { justify-content:space-between; font-size:13px; gap:4px }
+  #drive table { font-size:clamp(10px,3.1vw,13px) }
+  #drive th,#drive-note { font-size:12px }
+}

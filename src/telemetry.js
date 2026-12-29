@@ -103,6 +103,7 @@
   }
   let stopKey,active,pedal;
   function splitabs(p,compare=false) {
+    if(p.turning) return GameTricks.turnChart(p,compare);
     const key=[p.speed,p.pedal,p.left,p.right,p.transfer,p.pair].join('/');
     if(stopKey!==key) {
       active=splitRun(p,true); pedal=splitRun(p,false);
@@ -152,7 +153,9 @@
     return {paint:ctx=>ctx.drawImage(c.canvas,0,0),stats,
       metrics:[a.stopped?'ABS stop':'ABS at 20 s',a.distanceM.toFixed(1)+' m',
         b.stopped?'Pedal stop':'Pedal at 20 s',b.distanceM.toFixed(1)+' m'],
-      note:'Peak yaw moment · ABS '+(a.peakMomentNm/1000).toFixed(2)+' / Pedal '+(b.peakMomentNm/1000).toFixed(2)+' kN·m'};
+      note:'Peak yaw moment · ABS '+(a.peakMomentNm/1000).toFixed(2)+' / Pedal '+(b.peakMomentNm/1000).toFixed(2)+' kN·m'+
+        (a.stopped?'':' · ABS at cutoff '+a.finalSpeed.toFixed(2)+' m/s')+
+        (b.stopped?'':' · Pedal at cutoff '+b.finalSpeed.toFixed(2)+' m/s')};
   }
   Object.assign(GameTricks.scenes,{traction,splitabs});
 })();
