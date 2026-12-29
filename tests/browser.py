@@ -387,7 +387,7 @@ def exercise_vehicle(page, width):
     assert swap.is_visible() and page.locator("#param-speed").is_visible()
     page.locator("#param-impulse").select_option("frozen")
     page.locator("#param-valves").select_option("sampled")
-    for index in (125, 293):
+    for index in (125, 293, 881):
         page.locator("#param-loadCase").select_option(f"c{index}")
         assert swap.is_hidden() and page.locator("#param-speed").is_hidden()
         original = export()["measured"]
@@ -404,6 +404,15 @@ def exercise_vehicle(page, width):
         page.wait_for_selector("#drive:visible")
         assert export() == solved
         page.locator("#param-midLoad").uncheck()
+    page.locator("#param-loadCase").select_option("c264")
+    static = export()
+    assert static["measured"]["caseIndex"] == 264 and not static["measured"]["fixture"]["transfer"]
+    assert page.locator("#param-midLoad").is_disabled()
+    assert "load transfer off. Static" in page.locator("#drive-note").inner_text()
+    page.goto(URL+static["replay"])
+    page.reload()
+    page.wait_for_selector("#drive:visible")
+    assert export() == static
     page.locator("#param-loadCase").select_option("manual")
     assert swap.is_visible() and page.locator("#param-speed").is_visible()
     page.goto(URL+"#splitabs?turning=true&speed=130&left=.2&right=.2&frame=100")

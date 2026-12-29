@@ -147,7 +147,8 @@
     if(lab.id==='splitabs') {
       const preset=params.turning && (params.case677 || params.loadCase!=='manual');
       get('param-loadCase').disabled=!params.turning || params.case677;
-      get('param-midLoad').disabled=!params.turning || (!preset && !params.transfer);
+      const transfer=params.case677 || (GameTricks.loadCases[params.loadCase]?.transfer??params.transfer);
+      get('param-midLoad').disabled=!params.turning || !transfer;
       for(const key of ['fine','case677','valves','impulse']) get('param-'+key).disabled=!params.turning;
       for(const key of Object.keys(GameTricks.case677))
         get('param-'+key).closest('.field').hidden=preset;

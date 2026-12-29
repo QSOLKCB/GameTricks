@@ -128,13 +128,14 @@
     return {...f,bodyFx:f.fx,fx:c*f.fx-d*f.fy,fy:d*f.fx+c*f.fy};
   }
 
-  function turnRun(p,abs,dt=.001,controller=updateValves,analytic=false) {
+  // Dense recording includes every integration boundary, starting at t=0.
+  function turnRun(p,abs,dt=.001,controller=updateValves,analytic=false,dense=false) {
     const interval=controlTicks(dt);
     const {midLoad=false}=p;
     if(interval<10 || ![p.speed,p.pedal,p.left,p.right].every(Number.isFinite) ||
        p.speed<0 || p.speed>130 || p.pedal<0 || p.pedal>100 ||
        Math.min(p.left,p.right)<.1 || Math.max(p.left,p.right)>1.2 ||
-       ![abs,p.transfer,p.pair,analytic,midLoad].every(v=>typeof v==='boolean'))
+       ![abs,p.transfer,p.pair,analytic,midLoad,dense].every(v=>typeof v==='boolean'))
       throw new RangeError('Invalid split-road inputs or step above 1 ms');
     const speed=p.speed/3.6,samples=[];
     const s={u:speed,v:0,speed,yaw:0,heading:0,x:0,y:0,distance:0};
@@ -190,7 +191,7 @@
         }
         force=resultant(wheels);
       }
-      if((i+1)%interval===0 || stopped) record((i+1)*dt);
+      if(dense || (i+1)%interval===0 || stopped) record((i+1)*dt);
     }
     return {samples,stats:{stopped,durationS:samples.at(-1).t,distanceM:s.distance,
       forwardM:s.x,lateralM:s.y,headingRad:s.heading,finalSpeed:s.speed,

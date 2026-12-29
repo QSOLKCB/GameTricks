@@ -8,12 +8,16 @@
   // Unrounded input at zero-based index 677 of the seed 26003 sweep.
   const case677=Object.freeze({speed:113.37499336339533,pedal:84.43500290159136,
     left:1.1649272550828758,right:1.1989415934542196,transfer:true,pair:false});
-  // Largest two successive halving differences on the frozen sampled logs.
+  // Frozen and live outliers from the seed 26003 load sweep.
   const loadCases=Object.freeze({
     c125:Object.freeze({speed:101.38783098198473,pedal:52.97208542469889,
       left:1.0250817862339319,right:.31990580542478714,transfer:true,pair:false}),
+    c264:Object.freeze({speed:90.8861533459276,pedal:48.004927416332066,
+      left:.3795591415837407,right:.5398194461362437,transfer:false,pair:false}),
     c293:Object.freeze({speed:107.82338098622859,pedal:86.84289942029864,
-      left:.10840806858614088,right:.5000381162622944,transfer:true,pair:false})
+      left:.10840806858614088,right:.5000381162622944,transfer:true,pair:false}),
+    c881:Object.freeze({speed:103.04195263423026,pedal:79.81528940144926,
+      left:.8501751908101142,right:.9191579753765837,transfer:true,pair:false})
   });
 
   // Estimate the fraction of the preceding interval at which the signal
@@ -48,7 +52,7 @@
     }
   }
 
-  function valveRun(p,dt=.001,mode='sampled',replay,analytic=false) {
+  function valveRun(p,dt=.001,mode='sampled',replay,analytic=false,dense=false) {
     if(!modes.includes(mode)) throw new RangeError('Unknown timing mode');
     if(replay!==undefined) validate(replay,p.pair);
     const filtered=mode==='filtered' || mode==='filteredLinear';
@@ -89,7 +93,7 @@
         trace.changes.push(change);
       }
     }
-    const run=turnRun(p,true,dt,command,analytic);
+    const run=turnRun(p,true,dt,command,analytic,dense);
     // A frozen schedule is open loop. Beyond the log hold the last valve
     // state explicitly and expose any difference in the run length.
     return {...run,trace,extraTicks:replay?trace.ticks-replay.ticks:0};
