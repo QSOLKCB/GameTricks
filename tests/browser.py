@@ -71,6 +71,10 @@ def compare_pixels(page):
         split:diff(image('cascades'),image('cascades',{},true)),
         fresh:diff(image('reuse',{history:1}),image('reuse',{},true)),
         accumulated:diff(image('reuse'),image('reuse',{},true)),
+        cut:diff(image('reuse',{frame:40,camera:'keep'}),image('reuse',{frame:40,camera:'reset'})),
+        restart:diff(image('reuse',{frame:40,camera:'reset'}),image('reuse',{frame:40,camera:'reset'},true)),
+        wrap:diff(image('reuse',{frame:0,camera:'reset'}),image('reuse',{frame:0,camera:'reset'},true)),
+        recovered:diff(image('reuse',{frame:47,camera:'keep'}),image('reuse',{frame:47,camera:'reset'})),
         hardReuse:diff(image('reuse',{radius:0}),image('reuse',{radius:0},true)),
         corner:diff(image('loads'),image('loads',{},true)),
         brake:diff(image('abs'),image('abs',{},true)),
@@ -81,10 +85,15 @@ def compare_pixels(page):
         splitLines:diff(image('stable'),image('stable',{lines:true})),
         spatialErrors:diff(image('stable',{errors:true}),image('stable',{mask:true})),
         short:diff(image('contact',{length:0}),image('contact',{length:0},true)),
+        lifted:diff(image('contact',{blocker:'outside',lift:.25,length:0}),
+          image('contact',{blocker:'outside',lift:.25,length:0},true)),
         rover:diff(image('contact'),image('contact',{},true)),
         direct:diff(image('ssgi',{gain:0}),image('ssgi',{},true)),
         dark:diff(image('ssgi',{reach:0}),image('ssgi',{},true)),
         bounce:diff(image('ssgi'),image('ssgi',{},true)),
+        filled:diff(image('ssgi',{panel:'orange'}),image('ssgi',{panel:'orange'},true)),
+        noReach:diff(image('ssgi',{panel:'orange',reach:0}),image('ssgi',{},true)),
+        noGain:diff(image('ssgi',{panel:'orange',gain:0}),image('ssgi',{},true)),
         spin:diff(image('traction'),image('traction',{},true)),
         yaw:diff(image('splitabs'),image('splitabs',{},true))
       };
@@ -92,7 +101,8 @@ def compare_pixels(page):
     print("Differing pixels", checks)
     for key in ("stale", "probe", "liveOrb", "staleMap", "contact", "soft", "axes",
                 "beams", "split", "accumulated", "corner", "brake",
-                "shimmer", "turn", "splitLines", "spatialErrors", "rover", "bounce", "spin", "yaw"):
+                "shimmer", "turn", "splitLines", "spatialErrors", "rover", "bounce", "spin", "yaw",
+                "cut", "filled"):
         assert checks.pop(key) > 0, key
     # GPU float32 can select an adjacent texel at a boundary.
     assert checks.pop("shader") < 1200 * 700 * 0.001
@@ -158,6 +168,76 @@ def exercise_turn(page, width):
     page.locator("#clear").click()
     settle(page)
     assert page.locator("#scan").is_enabled() and page.locator("#peaks").is_hidden()
+
+
+def exercise_lighting(page, width):
+    def replay():
+        result = json.loads(download(page, "#export"))
+        for w, h in [(812, 375), (width, 900)]:
+            page.set_viewport_size({"width": w, "height": h})
+            page.goto(URL+result["replay"])
+            page.reload()
+            page.wait_for_selector("#lighting:visible")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert json.loads(download(page, "#export")) == result
+        return result
+
+    page.goto(URL+"#reuse?compare=true&camera=bad&history=Infinity")
+    settle(page)
+    assert page.locator("#param-camera").input_value() == "loop"
+    page.locator("#param-camera").select_option("keep")
+    page.locator("#param-residual").check()
+    kept = replay()["measured"]
+    assert kept["frame"] == 40 and kept["recoveryFrames"] == 7 and kept["ghostPixels"] > 0
+    assert kept["retainedCurve"][0]["changed"] == kept["ghostPixels"]
+    page.locator("#study-cursor").press("End")
+    assert json.loads(download(page, "#export"))["measured"]["ghostPixels"] == 0
+    if width == 375:
+        page.locator("#jump-cut").tap()
+    else:
+        page.locator("#jump-cut").click()
+    page.locator("#param-camera").select_option("reset")
+    reset = replay()
+    assert reset["measured"]["frame"] == 40 and reset["measured"]["window"] == 1
+    assert reset["measured"]["ghostPixels"] == reset["measured"]["recoveryFrames"] == 0
+    assert reset["measured"]["mae"] == reset["referenceMeasurements"]["mae"]
+    page.locator("#param-history").press("Home")
+    assert json.loads(download(page, "#export"))["measured"]["retainedCurve"][0]["changed"] == 0
+
+    page.goto(URL+"#contact?blocker=outside&view=errors&lift=.25")
+    settle(page)
+    outside = replay()["measured"]
+    assert outside["blockerPixels"] == 0 and outside["blockerOnly"] == outside["blockerMissed"] == 589
+    assert len(outside["sweep"]) == 30
+    assert outside["sweep"][12]["falseHits"] == outside["falseHits"]
+    page.locator("#study-cursor").press("Home")
+    assert page.locator("#param-thickness").input_value() == "0.05"
+    page.locator("#param-view").select_option("truth")
+    truth = json.loads(download(page, "#export"))
+    assert truth["reference"] == "Geometry" and truth["referenceMeasurements"]["error"] == 0
+    assert truth["measured"]["missed"] == outside["sweep"][0]["missed"]
+    page.locator("#param-length").press("Home")
+    assert json.loads(download(page, "#export"))["measured"]["hits"] == 0
+
+    page.goto(URL+"#ssgi?panel=orange&probe=open&wall=true&compare=true")
+    settle(page)
+    opened = replay()
+    a, b = opened["measured"], opened["referenceMeasurements"]
+    assert opened["reference"] == "Zero on miss"
+    assert a["wallLeaks"] > 0 and a["lookups"] == a["misses"]
+    assert b["lookups"] == b["fills"] == b["excessLight"] == 0
+    assert a["rays"] == b["rays"] and a["hits"] == b["hits"]
+    assert "Rejected" in page.locator("#study-title").inner_text()
+    page.locator("#param-probe").select_option("local")
+    page.locator("#param-leaks").check()
+    guarded = replay()["measured"]
+    assert guarded["wallLeaks"] == 0 and guarded["lookups"] < a["lookups"]
+    assert guarded["rays"] == a["rays"] and guarded["recovered"] > 0
+    assert guarded["excessLight"] < a["excessLight"]
+    page.locator("#param-reach").press("Home")
+    dark = json.loads(download(page, "#export"))["measured"]
+    assert dark["rays"] == dark["lookups"] == dark["meanBounce"] == 0
+    print(f"{width}px · cuts, contact sweep, paired probes and repeated resize/replay OK")
 
 
 def exercise(browser, width):
@@ -393,6 +473,7 @@ def exercise(browser, width):
     assert page.locator("#param-passes").input_value() == "1"
     assert page.locator("#param-method").input_value() == "classic"
     exercise_turn(page, width)
+    exercise_lighting(page, width)
     assert not errors, errors
     print(f"{width}px · {len(LABS)} labs, controls, notes, comparisons, replay, PNG and JSON OK")
     page.close()

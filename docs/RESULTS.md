@@ -255,3 +255,15 @@ The 1,280 kg straight-line rig starts at 100 km/h under full pedal. Left frictio
 Independent valves let the high-grip side brake harder. Pairing releases both valves on an axle when either tyre exceeds its slip limit, sacrificing stopping force. Swapping sides reversed the moment and preserved the stopping distance. With equal friction of 0.90 and transfer disabled, the independent run reproduced Lab 21’s 56.78 m stop with zero yaw moment. Halving the integration step on the default split gave 83.89 m.
 
 At 130 km/h with friction 0.20 on both sides, the controlled car still had 2.77 m/s of speed at 20 s. Its 381.08 m reading is distance travelled by the cutoff. The rig does not integrate yaw, steering or lateral slip. The figures illustrate a game model and cannot predict a real vehicle’s path or stopping distance.
+
+## R002 · Missing screen information
+
+Recorded 29 December 2026. The [engineering report](R002.md) includes the [paired captures](r002-lighting.png), [timing samples and settings](r002-measurements.json) and interpretation. The three original default views retained their measurements and canvas fingerprints in the same software Chromium build.
+
+| Lab | Perturbation | Observation |
+| --- | --- | --- |
+| 19 | Cut by 144 px at frame 40 with eight samples | 4,610 pixels differed from a clean restart. The difference reached zero at frame 47. Reset matched the fresh render immediately. |
+| 23 | Lift 0.25 m, extra blocker outside the left edge, 24 steps over 1.15 m | At 0.65 m thickness the trace missed 1,986 blocked rays and produced 638 false hits. Adding the off-screen box raised the miss count by 589. |
+| 24 | Hide orange radiance, install the partition and use 16 rays per receiver | The unrestricted probe filled 47,997 rays behind the wall. The local version filled zero there, yet still added 810 incorrect contributions elsewhere. |
+
+Each result concerns this controlled scene. Screen-space hit rates alone cannot certify lighting quality.

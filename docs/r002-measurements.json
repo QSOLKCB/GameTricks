@@ -1,0 +1,348 @@
+{
+  "before": {
+    "browser": "151.0.7922.34",
+    "viewport": {"width": 1440, "height": 900},
+    "warmup": 2,
+    "runs": [
+      {
+        "id": "reuse",
+        "settings": {"frame": 4, "history": 8, "travel": 126, "radius": 10, "motion": true, "reject": true, "only": false},
+        "stats": {
+          "frame": 4,
+          "window": 8,
+          "mae": 0.0072161768631901525,
+          "rejected": 0,
+          "outside": 76440,
+          "reused": 864360
+        },
+        "fingerprint": 247538195,
+        "times": [14.300000000279397, 11, 11.099999999627471, 11.5, 10.800000000279397, 11.199999999720603, 11.5, 11.800000000279397, 11.099999999627471, 11.400000000372529, 11, 11.099999999627471],
+        "medianMs": 11.149999999674037,
+        "p95Ms": 14.300000000279397,
+        "worstMs": 14.300000000279397
+      },
+      {
+        "id": "contact",
+        "settings": {"length": 1.15, "steps": 24, "thickness": 0.65, "angle": -112, "lift": 0, "view": "scene"},
+        "stats": {
+          "eligible": 127312,
+          "hits": 5515,
+          "missed": 1148,
+          "falseHits": 178,
+          "error": 0.010415357546814125
+        },
+        "fingerprint": 4104235570,
+        "times": [161.39999999990687, 178.40000000037253, 120.10000000009313, 119.8000000002794, 121.89999999990687, 120, 119.10000000009313, 139.09999999962747, 120.40000000037253, 138.1999999997206, 139.20000000018626, 130.5],
+        "medianMs": 126.19999999995343,
+        "p95Ms": 178.40000000037253,
+        "worstMs": 178.40000000037253
+      },
+      {
+        "id": "ssgi",
+        "settings": {"gain": 2.5, "reach": 4.5, "samples": 16, "crop": 0, "blur": true, "only": false},
+        "stats": {
+          "rays": 528576,
+          "hits": 135168,
+          "misses": 393408,
+          "meanBounce": 0.05804026936239378,
+          "inset": 0
+        },
+        "fingerprint": 341234772,
+        "times": [160.70000000018626, 149.09999999962747, 181.70000000018626, 143.10000000009313, 142.09999999962747, 140.3000000002794, 139.59999999962747, 139.90000000037253, 141.09999999962747, 138.89999999990687, 142.5, 139.5],
+        "medianMs": 141.59999999962747,
+        "p95Ms": 181.70000000018626,
+        "worstMs": 181.70000000018626
+      }
+    ]
+  },
+  "paired-before": {
+    "browser": "151.0.7922.34",
+    "viewport": {"width": 1440, "height": 900},
+    "warmup": 2,
+    "runs": [
+      {
+        "id": "reuse",
+        "settings": {"frame": 4, "history": 8, "travel": 126, "radius": 10, "motion": true, "reject": true, "only": false},
+        "stats": {
+          "frame": 4,
+          "window": 8,
+          "mae": 0.0072161768631901525,
+          "rejected": 0,
+          "outside": 76440,
+          "reused": 864360
+        },
+        "fingerprint": 247538195,
+        "times": [16.200000000186265, 12.5, 13.099999999627471, 12.799999999813735, 13.100000000558794, 12.899999999441206, 12.5, 12.700000000186265, 12.599999999627471, 12.599999999627471, 13.100000000558794, 12.699999999254942],
+        "medianMs": 12.75,
+        "p95Ms": 16.200000000186265,
+        "worstMs": 16.200000000186265
+      },
+      {
+        "id": "contact",
+        "settings": {"length": 1.15, "steps": 24, "thickness": 0.65, "angle": -112, "lift": 0, "view": "scene"},
+        "stats": {
+          "eligible": 127312,
+          "hits": 5515,
+          "missed": 1148,
+          "falseHits": 178,
+          "error": 0.010415357546814125
+        },
+        "fingerprint": 4104235570,
+        "times": [192.79999999981374, 198.79999999981374, 149.29999999981374, 153.79999999981374, 144.1000000005588, 144.3999999994412, 133.6000000005588, 176.3999999994412, 147.80000000074506, 157.29999999981374, 166, 142],
+        "medianMs": 151.54999999981374,
+        "p95Ms": 198.79999999981374,
+        "worstMs": 198.79999999981374
+      },
+      {
+        "id": "ssgi",
+        "settings": {"gain": 2.5, "reach": 4.5, "samples": 16, "crop": 0, "blur": true, "only": false},
+        "stats": {
+          "rays": 528576,
+          "hits": 135168,
+          "misses": 393408,
+          "meanBounce": 0.05804026936239378,
+          "inset": 0
+        },
+        "fingerprint": 341234772,
+        "times": [216.29999999981374, 173.1000000005588, 174.09999999962747, 149.69999999925494, 167, 156.29999999981374, 158.6000000005588, 173, 160.79999999981374, 157.29999999981374, 163.90000000037253, 171.70000000018626],
+        "medianMs": 165.45000000018626,
+        "p95Ms": 216.29999999981374,
+        "worstMs": 216.29999999981374
+      }
+    ]
+  },
+  "paired-after": {
+    "browser": "151.0.7922.34",
+    "viewport": {"width": 1440, "height": 900},
+    "warmup": 2,
+    "runs": [
+      {
+        "id": "reuse",
+        "settings": {"frame": 4, "history": 8, "travel": 126, "radius": 10, "motion": true, "reject": true, "only": false, "camera": "loop", "residual": false},
+        "stats": {
+          "frame": 4,
+          "window": 8,
+          "mae": 0.0072161768631901525,
+          "rejected": 0,
+          "outside": 76440,
+          "reused": 864360
+        },
+        "fingerprint": 247538195,
+        "times": [16.700000000186265, 16.5, 13.199999999254942, 14.5, 13.700000000186265, 14.400000000372529, 14.100000000558794, 14.899999999441206, 13.400000000372529, 20, 19.299999999813735, 17.200000000186265],
+        "medianMs": 14.699999999720603,
+        "p95Ms": 20,
+        "worstMs": 20
+      },
+      {
+        "id": "contact",
+        "settings": {"length": 1.15, "steps": 24, "thickness": 0.65, "angle": -112, "lift": 0, "blocker": "none", "view": "scene"},
+        "stats": {
+          "eligible": 127312,
+          "hits": 5515,
+          "missed": 1148,
+          "falseHits": 178,
+          "error": 0.010415357546814125,
+          "blockerPixels": 0,
+          "blockerOnly": 0,
+          "blockerMissed": 0,
+          "sweep": [{"thickness": 0.05, "missed": 4096, "falseHits": 13}, {"thickness": 0.1, "missed": 3441, "falseHits": 20}, {"thickness": 0.15, "missed": 3092, "falseHits": 25}, {"thickness": 0.2, "missed": 2779, "falseHits": 40}, {"thickness": 0.25, "missed": 2506, "falseHits": 52}, {"thickness": 0.3, "missed": 2257, "falseHits": 62}, {"thickness": 0.35, "missed": 2072, "falseHits": 76}, {"thickness": 0.4, "missed": 1897, "falseHits": 91}, {"thickness": 0.45, "missed": 1733, "falseHits": 106}, {"thickness": 0.5, "missed": 1593, "falseHits": 119}, {"thickness": 0.55, "missed": 1429, "falseHits": 133}, {"thickness": 0.6, "missed": 1285, "falseHits": 160}, {"thickness": 0.65, "missed": 1148, "falseHits": 178}, {"thickness": 0.7, "missed": 1008, "falseHits": 192}, {"thickness": 0.75, "missed": 876, "falseHits": 210}, {"thickness": 0.8, "missed": 757, "falseHits": 230}, {"thickness": 0.85, "missed": 637, "falseHits": 254}, {"thickness": 0.9, "missed": 537, "falseHits": 278}, {"thickness": 0.95, "missed": 455, "falseHits": 300}, {"thickness": 1, "missed": 403, "falseHits": 333}, {"thickness": 1.05, "missed": 355, "falseHits": 374}, {"thickness": 1.1, "missed": 327, "falseHits": 428}, {"thickness": 1.15, "missed": 313, "falseHits": 487}, {"thickness": 1.2, "missed": 303, "falseHits": 514}, {"thickness": 1.25, "missed": 299, "falseHits": 540}, {"thickness": 1.3, "missed": 298, "falseHits": 571}, {"thickness": 1.35, "missed": 298, "falseHits": 600}, {"thickness": 1.4, "missed": 298, "falseHits": 631}, {"thickness": 1.45, "missed": 298, "falseHits": 650}, {"thickness": 1.5, "missed": 298, "falseHits": 669}]
+        },
+        "fingerprint": 4104235570,
+        "times": [210.5, 216, 183.19999999925494, 244.30000000074506, 172.3999999994412, 179.79999999981374, 190.40000000037253, 174.20000000018626, 187.09999999962747, 182.20000000018626, 181.70000000018626, 190],
+        "medianMs": 185.1499999994412,
+        "p95Ms": 244.30000000074506,
+        "worstMs": 244.30000000074506
+      },
+      {
+        "id": "ssgi",
+        "settings": {"gain": 2.5, "reach": 4.5, "samples": 16, "crop": 0, "blur": true, "only": false, "panel": "both", "probe": "local", "wall": false, "leaks": false},
+        "stats": {
+          "rays": 528576,
+          "hits": 135168,
+          "misses": 393408,
+          "meanBounce": 0.05804026936239378,
+          "inset": 0
+        },
+        "fingerprint": 341234772,
+        "times": [186.8999999994412, 169.90000000037253, 214.79999999981374, 161.40000000037253, 164.59999999962747, 189.79999999981374, 184.70000000018626, 168, 173.6000000005588, 174, 186.5, 170.79999999981374],
+        "medianMs": 173.8000000002794,
+        "p95Ms": 214.79999999981374,
+        "worstMs": 214.79999999981374
+      },
+      {
+        "id": "reuse",
+        "settings": {"frame": 40, "history": 8, "travel": 126, "radius": 10, "motion": true, "reject": true, "only": false, "camera": "keep", "residual": false},
+        "stats": {
+          "frame": 40,
+          "window": 8,
+          "mae": 0.023193182254735368,
+          "rejected": 89880,
+          "outside": 75320,
+          "reused": 775600,
+          "offsetPx": -72,
+          "age": 0,
+          "ghostPixels": 4610,
+          "ghostMae": 0.014542853610723147,
+          "recoveryFrames": 7,
+          "retainedCurve": [{"frame": 40, "changed": 4610, "mae": 0.014542853610723147}, {"frame": 41, "changed": 5065, "mae": 0.011956313778978905}, {"frame": 42, "changed": 5366, "mae": 0.009783916343003511}, {"frame": 43, "changed": 5236, "mae": 0.007763206845238096}, {"frame": 44, "changed": 5324, "mae": 0.005796875126016814}, {"frame": 45, "changed": 4986, "mae": 0.0038963294868534872}, {"frame": 46, "changed": 4572, "mae": 0.0020121175472048065}, {"frame": 47, "changed": 0, "mae": 0}]
+        },
+        "fingerprint": 650352132,
+        "times": [22.600000000558794, 17.5, 19.200000000186265, 16.5, 16.899999999441206, 16.100000000558794, 16.09999999962747, 16.09999999962747, 15.300000000745058, 16.799999999813735, 14.5, 18.09999999962747],
+        "medianMs": 16.649999999906868,
+        "p95Ms": 22.600000000558794,
+        "worstMs": 22.600000000558794
+      },
+      {
+        "id": "reuse",
+        "settings": {"frame": 40, "history": 8, "travel": 126, "radius": 10, "motion": true, "reject": true, "only": false, "camera": "reset", "residual": false},
+        "stats": {
+          "frame": 40,
+          "window": 1,
+          "mae": 0.0214033048274342,
+          "rejected": 0,
+          "outside": 0,
+          "reused": 0,
+          "offsetPx": -72,
+          "age": 0,
+          "ghostPixels": 0,
+          "ghostMae": 0,
+          "recoveryFrames": 0,
+          "retainedCurve": [{"frame": 40, "changed": 4610, "mae": 0.014542853610723147}, {"frame": 41, "changed": 5065, "mae": 0.011956313778978905}, {"frame": 42, "changed": 5366, "mae": 0.009783916343003511}, {"frame": 43, "changed": 5236, "mae": 0.007763206845238096}, {"frame": 44, "changed": 5324, "mae": 0.005796875126016814}, {"frame": 45, "changed": 4986, "mae": 0.0038963294868534872}, {"frame": 46, "changed": 4572, "mae": 0.0020121175472048065}, {"frame": 47, "changed": 0, "mae": 0}]
+        },
+        "fingerprint": 183523932,
+        "times": [7, 8, 7.2000000001862645, 9.100000000558794, 7, 7.7999999998137355, 7, 8.700000000186265, 7.2999999998137355, 8.899999999441206, 7.2000000001862645, 8.600000000558794],
+        "medianMs": 7.5499999998137355,
+        "p95Ms": 9.100000000558794,
+        "worstMs": 9.100000000558794
+      },
+      {
+        "id": "contact",
+        "settings": {"length": 1.15, "steps": 24, "thickness": 0.65, "angle": -112, "lift": 0.25, "blocker": "outside", "view": "scene"},
+        "stats": {
+          "eligible": 127336,
+          "hits": 5232,
+          "missed": 1986,
+          "falseHits": 638,
+          "error": 0.020606898284852675,
+          "blockerPixels": 0,
+          "blockerOnly": 589,
+          "blockerMissed": 589,
+          "sweep": [{"thickness": 0.05, "missed": 4677, "falseHits": 18}, {"thickness": 0.1, "missed": 4131, "falseHits": 24}, {"thickness": 0.15, "missed": 3819, "falseHits": 33}, {"thickness": 0.2, "missed": 3563, "falseHits": 47}, {"thickness": 0.25, "missed": 3336, "falseHits": 70}, {"thickness": 0.3, "missed": 3127, "falseHits": 104}, {"thickness": 0.35, "missed": 2954, "falseHits": 177}, {"thickness": 0.4, "missed": 2801, "falseHits": 251}, {"thickness": 0.45, "missed": 2636, "falseHits": 321}, {"thickness": 0.5, "missed": 2460, "falseHits": 403}, {"thickness": 0.55, "missed": 2301, "falseHits": 479}, {"thickness": 0.6, "missed": 2148, "falseHits": 569}, {"thickness": 0.65, "missed": 1986, "falseHits": 638}, {"thickness": 0.7, "missed": 1826, "falseHits": 703}, {"thickness": 0.75, "missed": 1686, "falseHits": 766}, {"thickness": 0.8, "missed": 1546, "falseHits": 832}, {"thickness": 0.85, "missed": 1411, "falseHits": 895}, {"thickness": 0.9, "missed": 1294, "falseHits": 950}, {"thickness": 0.95, "missed": 1191, "falseHits": 1030}, {"thickness": 1, "missed": 1109, "falseHits": 1098}, {"thickness": 1.05, "missed": 1032, "falseHits": 1168}, {"thickness": 1.1, "missed": 960, "falseHits": 1251}, {"thickness": 1.15, "missed": 913, "falseHits": 1355}, {"thickness": 1.2, "missed": 890, "falseHits": 1464}, {"thickness": 1.25, "missed": 874, "falseHits": 1578}, {"thickness": 1.3, "missed": 865, "falseHits": 1714}, {"thickness": 1.35, "missed": 864, "falseHits": 1834}, {"thickness": 1.4, "missed": 864, "falseHits": 1959}, {"thickness": 1.45, "missed": 864, "falseHits": 2080}, {"thickness": 1.5, "missed": 864, "falseHits": 2171}]
+        },
+        "fingerprint": 2626430877,
+        "times": [190.70000000018626, 210.29999999981374, 183.3999999994412, 174.6000000005588, 194.09999999962747, 171.29999999981374, 181.5, 179.40000000037253, 176.79999999981374, 172.79999999981374, 178.6000000005588, 180.20000000018626],
+        "medianMs": 179.8000000002794,
+        "p95Ms": 210.29999999981374,
+        "worstMs": 210.29999999981374
+      },
+      {
+        "id": "ssgi",
+        "settings": {"gain": 2.5, "reach": 4.5, "samples": 16, "crop": 0, "blur": true, "only": false, "panel": "orange", "probe": "open", "wall": false, "leaks": false},
+        "stats": {
+          "rays": 528576,
+          "hits": 121782,
+          "misses": 406794,
+          "meanBounce": 0.16470921330899993,
+          "inset": 0,
+          "croppedHits": 13386,
+          "visible": 12192,
+          "lookups": 406794,
+          "fills": 74050,
+          "recovered": 8424,
+          "edgeLeaks": 64321,
+          "occludedLeaks": 1305,
+          "wallLeaks": 0,
+          "lostLight": 0.005074477089362081,
+          "excessLight": 0.11283903291950569,
+          "expectedLight": 0.017079775281699287
+        },
+        "fingerprint": 3972786873,
+        "times": [255.20000000018626, 217.1000000005588, 222.59999999962747, 227, 228.5, 222.79999999981374, 214, 217.1000000005588, 246.19999999925494, 232.30000000074506, 219.09999999962747, 227.09999999962747],
+        "medianMs": 224.89999999990687,
+        "p95Ms": 255.20000000018626,
+        "worstMs": 255.20000000018626
+      },
+      {
+        "id": "ssgi",
+        "settings": {"gain": 2.5, "reach": 4.5, "samples": 16, "crop": 0, "blur": true, "only": false, "panel": "orange", "probe": "local", "wall": false, "leaks": false},
+        "stats": {
+          "rays": 528576,
+          "hits": 121782,
+          "misses": 406794,
+          "meanBounce": 0.06368459461659319,
+          "inset": 0,
+          "croppedHits": 13386,
+          "visible": 12192,
+          "lookups": 29730,
+          "fills": 16387,
+          "recovered": 10672,
+          "edgeLeaks": 4059,
+          "occludedLeaks": 1656,
+          "wallLeaks": 0,
+          "lostLight": 0.002260367288336635,
+          "excessLight": 0.009000303105242084,
+          "expectedLight": 0.017079775281699287
+        },
+        "fingerprint": 1965617195,
+        "times": [199.79999999981374, 192.70000000018626, 219.59999999962747, 225.6000000005588, 194.09999999962747, 215.29999999981374, 182.1000000005588, 187.29999999981374, 195.09999999962747, 178.6000000005588, 227.70000000018626, 195.5],
+        "medianMs": 195.29999999981374,
+        "p95Ms": 227.70000000018626,
+        "worstMs": 227.70000000018626
+      },
+      {
+        "id": "ssgi",
+        "settings": {"gain": 2.5, "reach": 4.5, "samples": 16, "crop": 0, "blur": true, "only": false, "panel": "orange", "probe": "open", "wall": true, "leaks": false},
+        "stats": {
+          "rays": 593728,
+          "hits": 137735,
+          "misses": 455993,
+          "meanBounce": 0.1450668450136289,
+          "inset": 0,
+          "croppedHits": 349,
+          "visible": 519,
+          "lookups": 455993,
+          "fills": 58800,
+          "recovered": 266,
+          "edgeLeaks": 57675,
+          "occludedLeaks": 859,
+          "wallLeaks": 47997,
+          "lostLight": 0.0002115759498272902,
+          "excessLight": 0.09754149357564074,
+          "expectedLight": 0.00042629424137235805
+        },
+        "fingerprint": 3185633507,
+        "times": [224.09999999962747, 234.6000000005588, 224.8999999994412, 213.29999999981374, 214, 218.40000000037253, 217, 217.40000000037253, 215.3999999994412, 210.29999999981374, 213, 215.20000000018626],
+        "medianMs": 216.1999999997206,
+        "p95Ms": 234.6000000005588,
+        "worstMs": 234.6000000005588
+      },
+      {
+        "id": "ssgi",
+        "settings": {"gain": 2.5, "reach": 4.5, "samples": 16, "crop": 0, "blur": true, "only": false, "panel": "orange", "probe": "local", "wall": true, "leaks": false},
+        "stats": {
+          "rays": 593728,
+          "hits": 137735,
+          "misses": 455993,
+          "meanBounce": 0.04921276127712068,
+          "inset": 0,
+          "croppedHits": 349,
+          "visible": 519,
+          "lookups": 5732,
+          "fills": 1208,
+          "recovered": 398,
+          "edgeLeaks": 731,
+          "occludedLeaks": 79,
+          "wallLeaks": 0,
+          "lostLight": 0.00010049196402077432,
+          "excessLight": 0.0015763245774537975,
+          "expectedLight": 0.00042629424137235805
+        },
+        "fingerprint": 1491981169,
+        "times": [204.8999999994412, 208, 202.5, 203.29999999981374, 203.30000000074506, 203, 205.59999999962747, 200.90000000037253, 203.79999999981374, 202.79999999981374, 202.90000000037253, 201],
+        "medianMs": 203.14999999990687,
+        "p95Ms": 208,
+        "worstMs": 208
+      }
+    ]
+  }
+}

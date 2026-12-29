@@ -2,7 +2,7 @@
 
 [Run the experiments](index.html) · [All 26 comparisons](README.md) · [Measured results](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
 
-**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. R001 has software evidence. Later missions remain proposed. Keep the existing settings and results available so a change in the reference remains visible.
+**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. R001 and R002 have software evidence. Later missions remain proposed. Keep the existing settings and results available so a change in the reference remains visible.
 
 ## First · Can a shadow stay still through a turn?
 
@@ -15,9 +15,13 @@
 
 A stationary but visibly displaced shadow is a failed comparison. On the 32° path a fixed grid removed within-slice flips. It still changed samples at the boundaries. The 32² maps lost too much edge detail to recommend. Check the receiver and budget in each destination.
 
-## Next · Where does screen-space lighting fail?
+## Second · Where does screen-space lighting fail?
 
-GAMETRICKS-R002 · Screen-space lighting
+GAMETRICKS-R002 · Screen-space lighting · [Implemented and tested in software](docs/R002.md)
+
+- [x] Lab 23 sweeps 30 thicknesses at a fixed ray length. The invisible blocker added 589 missed rays with the rover lifted 25 cm. Zero length reproduced the unshadowed image.
+- [x] Lab 24 pairs the same rays with zero fill and probe fill. Reject the unrestricted probe. The room restriction eliminated fills behind this wall, but edge errors remain.
+- [x] Lab 19 measures recovery at both camera cuts. Reset reproduced a fresh frame. The retained eight-frame run took seven frames to clear.
 
 | Existing experiment | Change one input | Decision to make |
 | --- | --- | --- |
@@ -27,7 +31,7 @@ GAMETRICKS-R002 · Screen-space lighting
 
 Keep independent geometry tests in the scoring path. Feeding ground truth back into the effect would conceal the missing information.
 
-## Then · Will the split-road car hold a line?
+## Next · Will the split-road car hold a line?
 
 GAMETRICKS-R003 · Vehicle dynamics
 
@@ -50,3 +54,5 @@ Run the original comparisons and the new boundary cases with Bun. Check the expo
 - In Lab 22, cache the shared floor projection and exact mask for both grids. Require identical score fields and image bytes on all 64 turn frames at 32² and 256². Compare median and p95 with the same readback settings and include extra memory.
 - In Labs 21, 25 and 26, try steps that do not divide the 10 ms control period. Require explicit rejection or exact control times, finite state and a bounded cutoff. Keep the existing 1 ms and 0.5 ms traces as controls.
 - In Lab 22, vary the overlap width while keeping both atlas footprints fixed. Compare split change, whole-path shimmer and edge F1 to the hard split on the same texels. Require a lower peak split change without increased mean shimmer or reduced F1 before adopting a default.
+- In Lab 24, hold the room boundary, camera and rays fixed and double the probe's angular resolution. Require zero wrong-room fills and lower total lost plus excess orange energy than zero fill with and without the partition. Report probe bytes separately.
+- In Lab 19, compare the whole-window reset with rejection based on projected surface identity after a partial camera jump. Require equal or lower residual error in the first eight frames and no increase in error against the dense mask on continuous flight.

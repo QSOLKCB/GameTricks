@@ -33,10 +33,12 @@
   <script defer src="./src/shadow-path.js"></script>
   <script defer src="./src/stable.js"></script>
   <script defer src="./src/screen.js"></script>
+  <script defer src="./src/panel.js"></script>
   <script defer src="./src/control.js"></script>
   <script defer src="./src/telemetry.js"></script>
   <script defer src="./src/sources.js"></script>
   <script defer src="./src/labs.js"></script>
+  <script defer src="./src/lighting-ui.js"></script>
   <script defer src="./src/app.js"></script>
 </head>
 <body>
@@ -109,6 +111,19 @@
           </table>
           <p id="coverage"></p>
           <p id="legend"></p>
+        </div>
+        <div id="lighting" hidden>
+          <div class="study-head">
+            <strong id="study-title"></strong>
+            <button id="jump-cut" hidden>Jump to cut</button>
+          </div>
+          <div id="study-plot">
+            <canvas width="1200" height="150" aria-hidden="true"></canvas>
+            <input type="range" min="0" step="1" id="study-cursor">
+          </div>
+          <div id="study-axis"><span id="axis-left"></span><span id="axis-scale"></span><span id="axis-right"></span></div>
+          <div id="study-values"></div>
+          <p id="study-note"></p>
         </div>
       </div>
       <aside>
