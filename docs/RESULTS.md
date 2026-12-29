@@ -312,3 +312,11 @@ Recorded 29 December 2026. The [follow-up report](QUALIFICATION.md) gives the ex
 - **Lab 22** · All 30 [projected blends](projected-splits.json) reduced peak change while preserving edge F1. Quarter, half and whole texel widths passed the full spatial and temporal test on 5, 2 and 1 of 10 paths respectively. Each required more reads. Keep hard splits.
 - **Lab 26** · With sampled 1 ms schedules frozen, [analytic brake impulses](pressure-impulses.json) increased worst heading drift from 1.623° to 1.653° and from 0.722° to 0.750° across successive halvings. All 910 stops were retained. Live analytic feedback altered 79 sampled decision sequences at 1 ms. Keep midpoint pressure.
 - **Outruin3D** · On an RTX 5060 Ti, [two shoulder entries and three drift courses](road-grip.json) matched the game's outcomes. Maximum grip discrepancy across 24,309 requests was 3.33 × 10⁻¹⁶. Maximum axle load discrepancy was 5.33 × 10⁻¹⁵ kN. The port covers isotropic grip only.
+
+## Qualification after PR #12
+
+29 December 2026 · [Report and reproduction](QUALIFICATION-3.md) · [Control timings](median-frames.csv) · [Trial timings](trial-frames.csv)
+
+- **Lab 22** · [Median quarter-texel widths](median-splits.json) passed seven of ten paths. All reduced peak change relative to hard splits and used fewer reads than moving widths. The 32² 45° turn still raised floor error and the 64² and 256² quarter turns raised shimmer. Keep hard splits.
+- **Lab 26** · [Midpoint loads](pitch-sweep.json) reduced worst heading drift from 2.427° to 0.269° and 1.422° to 0.067° across the two halvings on 1,000 frozen ABS logs. Live ABS kept all 896 stop identities, but 333 command sequences changed at 1 ms. Keep lagged transfer.
+- **Outruin3D** · [Flag Run](flag-run.json) matched all 15 finish records including both missed gates at 60% lateral grip. On the tested build all 87,802 grip scales, capacities and utilisation values matched exactly. All twelve non-unit runs detected the fault that altered load transfer too. The fixed tapes had no obstacle hits.

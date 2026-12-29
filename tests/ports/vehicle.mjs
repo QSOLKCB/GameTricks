@@ -1,5 +1,5 @@
 // Order FL, FR, RL, RR. Signed newtons, clockwise positive.
-import {resultant,turnRun,stepDrift,case677,valveRun,pressureImpulse,raceGrip} from './gametricks.mjs';
+import {resultant,turnRun,stepDrift,case677,valveRun,pressureImpulse,raceGrip,flagGrip,loadCases} from './gametricks.mjs';
 
 const zero={fx:0,fy:0};
 const force=resultant([zero,{fx:-1000,fy:0},zero,zero]);
@@ -23,3 +23,11 @@ if(Math.abs(pressureImpulse(0,false,.02,.01)-.00015)>1e-15)
 const road=raceGrip(-17,0,1.14);
 if(Math.abs(road.scale-.6315694117647058)>1e-12)
   throw new Error('Destination axle cap mismatch');
+const wide=flagGrip(0,12,1,1,1.4),unit=flagGrip(0,12,1);
+if(wide.scale<=unit.scale || wide.loadsKN.some((v,i)=>v!==unit.loadsKN[i]) ||
+   Math.abs(wide.capacity-13.734)>1e-12) throw new Error('Flag Run mismatch');
+
+const trace=valveRun(loadCases.c125).trace;
+const solved=valveRun({...loadCases.c125,midLoad:true},.0005,'sampled',trace);
+if(solved.stats.maxLoadErrorN>1e-8 || Math.abs(solved.stats.headingRad*180/Math.PI+40.74637)>.00001)
+  throw new Error('Midpoint load mismatch');

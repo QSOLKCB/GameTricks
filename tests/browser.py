@@ -206,6 +206,19 @@ def exercise_turn(page, width):
     page.reload()
     page.wait_for_selector("#scores td")
     assert json.loads(download(page, "#export")) == projected
+    page.locator("#compare").click()
+    page.locator("#param-band").select_option("median")
+    frozen = json.loads(download(page, "#export"))
+    widths = frozen["measured"]["splitWidthsM"]
+    assert widths == frozen["measured"]["previousWidthsM"]
+    assert widths == frozen["referenceMeasurements"]["splitWidthsM"]
+    assert "Path medians" in page.locator("#coverage").inner_text()
+    page.locator("#step-back").click()
+    assert json.loads(download(page, "#export"))["measured"]["splitWidthsM"] == widths
+    page.goto(URL+frozen["replay"])
+    page.reload()
+    page.wait_for_selector("#scores td")
+    assert json.loads(download(page, "#export")) == frozen
     page.locator("#param-blend").uncheck()
     assert page.locator("#param-band").is_disabled()
     assert json.loads(download(page, "#export"))["measured"] == hard
@@ -363,6 +376,27 @@ def exercise_vehicle(page, width):
     assert "sourceTrace" not in export()["measured"]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator("#param-case677").uncheck()
+    assert swap.is_visible() and page.locator("#param-speed").is_visible()
+    page.locator("#param-impulse").select_option("frozen")
+    page.locator("#param-valves").select_option("sampled")
+    for index in (125, 293):
+        page.locator("#param-loadCase").select_option(f"c{index}")
+        assert swap.is_hidden() and page.locator("#param-speed").is_hidden()
+        original = export()["measured"]
+        page.locator("#param-midLoad").check()
+        solved = export()
+        stats = solved["measured"]
+        assert stats["caseIndex"] == index and stats["sourceTrace"] == original["sourceTrace"]
+        assert stats["trace"]["changes"] == stats["sourceTrace"]["changes"]
+        assert stats["assisted"]["maxLoadErrorN"] <= 1e-8 and stats["assisted"]["maxPitchErrorN"] <= 1e-8
+        assert stats["assisted"]["headingRad"] != original["assisted"]["headingRad"]
+        assert "Midpoint · Front" in page.locator("#drive-note").inner_text()
+        page.goto(URL+solved["replay"])
+        page.reload()
+        page.wait_for_selector("#drive:visible")
+        assert export() == solved
+        page.locator("#param-midLoad").uncheck()
+    page.locator("#param-loadCase").select_option("manual")
     assert swap.is_visible() and page.locator("#param-speed").is_visible()
     page.goto(URL+"#splitabs?turning=true&speed=130&left=.2&right=.2&frame=100")
     settle(page)

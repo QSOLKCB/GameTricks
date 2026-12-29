@@ -1,7 +1,7 @@
 // Loaded by profile_consumer.py in the destination page, without the site UI.
 async ({mode,warm,count,scenario,keepTrace})=>{
   await import('/example.mjs');
-  const {raceGrip,revision}=await import('/gametricks.mjs');
+  const {raceGrip,flagGrip,revision}=await import('/gametricks.mjs');
   const canvas=document.querySelector('#road');
   const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true});
   const info=gl?.getExtension('WEBGL_debug_renderer_info');
@@ -44,7 +44,8 @@ async ({mode,warm,count,scenario,keepTrace})=>{
     const input={gas:!brake,brake,steer:i<36 ? 0 : i<70 ? .6 : i<98 ? -.55 : 0};
     for(let k=0;k<2;k++) Ruin.step(state,input);
   };
-  const trial=scenario?await prepareTrial(scenario,raceGrip,keepTrace):null;
+  const trial=scenario?.startsWith('flag-')?await prepareFlag(scenario,raceGrip,flagGrip,keepTrace):
+    scenario?await prepareTrial(scenario,raceGrip,keepTrace):null;
   let calls=0,maxScaleError=0;
   if(!trial) {
     globalThis.sceneGrip=(...args)=>{
@@ -57,7 +58,7 @@ async ({mode,warm,count,scenario,keepTrace})=>{
     for(let i=0;i<warm+count;i++) controlStep(control,i);
     if(calls!==12*(warm+count) || !(maxScaleError<1e-12)) throw new Error('Grip mismatch');
   }
-  globalThis.sceneGrip=mode==='native'?Ruin.grip:grip;
+  globalThis.sceneGrip=mode==='native'?Ruin.grip:trial?.grip??grip;
   const {game,step}=trial?trial.prepare(warm,count):{game:create(),step:controlStep};
   const times=[],states=[];
   const pixels=new Uint8Array(innerWidth*innerHeight*4);

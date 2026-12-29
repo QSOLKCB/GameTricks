@@ -8,6 +8,13 @@
   // Unrounded input at zero-based index 677 of the seed 26003 sweep.
   const case677=Object.freeze({speed:113.37499336339533,pedal:84.43500290159136,
     left:1.1649272550828758,right:1.1989415934542196,transfer:true,pair:false});
+  // Largest two successive halving differences on the frozen sampled logs.
+  const loadCases=Object.freeze({
+    c125:Object.freeze({speed:101.38783098198473,pedal:52.97208542469889,
+      left:1.0250817862339319,right:.31990580542478714,transfer:true,pair:false}),
+    c293:Object.freeze({speed:107.82338098622859,pedal:86.84289942029864,
+      left:.10840806858614088,right:.5000381162622944,transfer:true,pair:false})
+  });
 
   // Estimate the fraction of the preceding interval at which the signal
   // crossed the active threshold. Use that phase in the upcoming interval.
@@ -88,5 +95,5 @@
     return {...run,trace,extraTicks:replay?trace.ticks-replay.ticks:0};
   }
 
-  Object.assign(GameTricks,{valveRun,crossingPhase,case677});
+  Object.assign(GameTricks,{valveRun,crossingPhase,case677,loadCases});
 })();

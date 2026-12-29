@@ -17,12 +17,12 @@ export function sameCommands(a,b,includeOffsets=true) {
   });
 }
 
-function summary() {
+export function summary() {
   return {periodS:turnModel.controllerS,maxDriftDeg:[0,0],worst:[],distances:[[],[],[]],
     changed:[],differentCommands:[0,0,0],differentMasks:[0,0,0],differentLengths:[0,0,0]};
 }
 
-function add(row,runs,i,control,logs) {
+export function add(row,runs,i,control,logs) {
   if(runs.some((r,k)=>r.stats.stopped!==control[k].stats.stopped)) row.changed.push(i);
   runs.forEach(({stats:s,trace},k)=>{
     if(!Number.isFinite(s.headingRad+s.distanceM)) throw new Error('Invalid integration');
@@ -45,7 +45,7 @@ function add(row,runs,i,control,logs) {
   if(i===677) row.case677Deg=runs.map(r=>r.stats.headingRad*deg);
 }
 
-function finish(row) {
+export function finish(row) {
   row.stops=row.distances.map(v=>v.length);
   row.p95M=row.distances.map(v=>v.sort((a,b)=>a-b)[Math.ceil(.95*v.length)-1]);
   delete row.distances;

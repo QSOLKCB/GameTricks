@@ -16,3 +16,5 @@ const soft=scoreShadows({...atlas,overlap:.15});
 if(hard.crossDelta!==39 || soft.crossDelta.toFixed(2)!=='35.95') throw new Error('Blend mismatch');
 const maps=[{dx:.2,dz:.3},{dx:.5,dz:.4}];
 if(projectedBands(maps,{sin:0,cos:1})[0]!==.2) throw new Error('Depth projection mismatch');
+const fixed=measureShadows({...p,matched:true,blend:true,band:'median'});
+if(fixed.splitWidthsM.some((v,i)=>v!==fixed.previousWidthsM[i])) throw new Error('Median moved');
