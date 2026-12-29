@@ -1,5 +1,5 @@
 // Additional roadmap trials. Run separately from the timed browser comparisons.
-import '../src/kernels.js';
+import {vehicleInputs,seed,count} from './vehicle_inputs.js';
 import '../src/cascades.js';
 import '../src/shadow-path.js';
 import '../src/studio.js';
@@ -9,7 +9,7 @@ import '../src/vehicle.js';
 import '../src/control.js';
 import '../src/turn.js';
 
-const {shadowPair,scoreShadows,lightWell,gather,bakePanel,updateValves,turnRun,random}=GameTricks;
+const {shadowPair,scoreShadows,lightWell,gather,bakePanel,updateValves,turnRun}=GameTricks;
 
 // Change only the sampling weights. Even the hard split uses the wide maps.
 function overlap() {
@@ -50,7 +50,7 @@ function filtered(wheels,slip,speed,pair) {
 }
 
 function controllers() {
-  const rng=random(26003),steps=[.001,.0005,.00025];
+  const steps=[.001,.0005,.00025];
   const report=[undefined,filtered].map(controller=>({controller:controller?'filtered':'original',
     peaks:[0,0],worst:[],distances:[[],[],[]],cutoffs:[0,0,0],cases:[]}));
   const changed=[];
@@ -72,17 +72,13 @@ function controllers() {
     });
     if(runs[0].some((s,i)=>s.stopped!==runs[1][i].stopped)) changed.push(id);
   }
-  for(let i=0;i<1000;i++) {
-    const p={speed:30+100*rng(),pedal:100*rng(),left:.1+1.1*rng(),right:.1+1.1*rng(),
-      transfer:!!(i&1),pair:!!(i&2)};
-    check(p,!!(i&4),i);
-  }
+  for(const {p,i,abs} of vehicleInputs()) check(p,abs,i);
   check({speed:100,pedal:55,left:1.03,right:.32,transfer:true,pair:false},true,'slider 125',true);
   for(const row of report) {
     row.p95=row.distances.map(v=>v.sort((a,b)=>a-b)[Math.ceil(.95*v.length)-1]);
     delete row.distances;
   }
-  return {steps,seed:26003,count:1000,report,changed};
+  return {steps,seed,count,report,changed};
 }
 
 console.log(JSON.stringify({overlap:overlap(),probes:probes(),controllers:controllers()},null,2));
