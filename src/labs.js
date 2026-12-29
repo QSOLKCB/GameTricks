@@ -191,7 +191,7 @@
       idea:'Store the nearest visible position and normal at each pixel. Rotate a spiral of screen samples and count nearby surfaces above the tangent plane. Fade their contribution to zero at the radius. A 5 × 5 filter skips large depth and normal changes. Only the ambient term gets darker.',
       code:'d = neighbour − point\nskip if length(d) = 0 or length(d) ≥ radius\nweight = max(0, dot(normal, d) − bias)\ncontribution = weight × max(0, 1 / length(d) − 1 / radius)',
       limits:'The readouts measure the fraction removed from ambient light across the 600 × 350 view. Screen samples miss hidden and off-screen surfaces. Strength is an artistic control. A large radius can add false halos. Zero radius or strength restores the reference.',
-      files:'studio.js', source:0, at:586
+      files:'studio.js · studio-view.js', source:0, at:586
     },
     {
       id:'shadows', title:'Soft shadows', category:'Lighting',
@@ -205,7 +205,7 @@
       idea:'Trace a finite segment to each sample on a horizontal disc. A sphere between the receiver and the sample blocks that path. The penumbra contains floor pixels that see only part of the emitter. The umbra sees none of it.',
       code:'visibility = clearSegments / totalSegments\npenumbra = 0 < visibility < 1\nlight = ambient + direct × visibility',
       limits:'Only visibility is integrated. Both views use the light centre for diffuse shading and the same stylised highlight. Floor percentages exclude visible spheres. The counts describe sampled visibility at 600 × 350. Low sample counts can miss a narrow penumbra.',
-      files:'studio.js', source:null
+      files:'studio.js · studio-view.js', source:null
     },
     {
       id:'grip', title:'Tyre grip', category:'Vehicle physics', overlay:true,
@@ -218,7 +218,7 @@
       idea:'The tyre shares a single force budget between drive or braking (Fx) and cornering (Fy). If the demand exceeds the radius, multiply both components by the same fraction to preserve direction. Blue shows the result of limiting each component independently.',
       code:'limit = μ × Fz\ndemand = hypot(Fx, Fy)\nscale = demand > limit ? limit / demand : 1\nforce = scale × (Fx, Fy)',
       limits:'One ideal contact patch with fixed normal load and equal grip in every direction. This game model omits slip curves, load transfer, temperature and wheel dynamics. All forces use kN. Zero demand is idle.',
-      files:'grip.js', source:3, at:60
+      files:'kernels.js · grip.js', source:3, at:60
     },
     {
       id:'volume', title:'Volumetric lighting', category:'Lighting',
@@ -247,7 +247,7 @@
       idea:'Split camera depth from 5 to 85 metres. Fit an orthographic light map to each slice of the ground. Store the highest box intersection per light ray, including shadows cast into the slice. Choose a map by camera depth. The filter interpolates four depth comparisons.',
       code:'split = mix(linearDepth, logDepth, spacing)\nlightUV = groundXZ − height × sunSlope\nblocked = mapDepth(lightUV) > receiverHeight',
       limits:'Only the road plane receives mapped shadows. The score compares fractional shadow with exact box intersections across the floor before drawing the towers. Near error covers depths below 15 m. The reference uses one map of the selected resolution. Each additional map costs the same float32 storage. This demonstration uses hard splits without seam blending.',
-      files:'cascades.js', reading:['Cascaded shadow maps · Microsoft','https://learn.microsoft.com/windows/win32/dxtecharts/cascaded-shadow-maps']
+      files:'cascades.js · cascades-view.js', reading:['Cascaded shadow maps · Microsoft','https://learn.microsoft.com/windows/win32/dxtecharts/cascaded-shadow-maps']
     },
     {
       id:'reuse', title:'Temporal shadow reuse', short:'Shadow reuse', category:'Sampling', animated:true, frames:80,
@@ -263,7 +263,7 @@
       idea:'Each frame samples one direction on a disc per shadow candidate. Average the new binary mask with earlier masks. Shift the lookup by the known displacement of the shadow, discard out-of-frame history and optionally reject a change in the central hard shadow. At frames 40 and 0 the optional camera jumps 144 px. Object velocity cannot predict the jump. Reset limits the window to samples from this camera. Scrubbing reconstructs the same window.',
       code:'oldX = x + oldCentre − currentCentre\nvalid = inBounds(oldX) && sameCentreRay\nshadow = mean(current, validHistory)',
       limits:'Mean absolute mask error is measured over the 480 × 280 deck before painting the aircraft, against a separate 96-direction estimate. The shadow translates by whole pixels. Centre-ray rejection can miss changes within a soft edge. The residual compares retained and restarted masks. Recovery counts frames through the last difference above 1/255. The curve includes the first fully renewed window. Scoring also costs time.',
-      files:'reuse.js · studio.js', reading:['Shadow denoising · AMD FidelityFX','https://github.com/GPUOpen-Effects/FidelityFX-Denoiser']
+      files:'reuse.js · reuse-view.js · studio.js', reading:['Shadow denoising · AMD FidelityFX','https://github.com/GPUOpen-Effects/FidelityFX-Denoiser']
     },
     {
       id:'loads', title:'Dynamic tyre loads', category:'Vehicle physics', overlay:true, animated:true, frames:81,
@@ -277,7 +277,7 @@
       idea:'Braking moves support towards the front. A positive turn loads the left tyres. Divide roll transfer equally between axles, limit it at wheel lift and add the front-left suspension response from Lab 04. Give all four tyres equal force requests and run the Lab 16 friction circle separately at each contact.',
       code:'frontShift = weight × brakingG × height / wheelbase\nsideShift = weight × turnG × height / track\ngrip[i] = μ × max(0, load[i])',
       limits:'A prescribed manoeuvre for a 1,280 kg car with a 0.54 m centre height, 2.65 m wheelbase and 1.58 m track. Flat-road transfer preserves total load. An independent 320 kg corner adds a vertical force at the bump. Actual tyre forces do not feed back into the requested accelerations. The scrubber advances 0.05 simulated seconds per frame on a 240 Hz suspension trace.',
-      files:'vehicle.js · wheels.js · kernels.js · grip.js', source:3, at:58
+      files:'vehicle.js · wheels.js · kernels.js', source:3, at:58
     },
     {
       id:'abs', title:'Anti-lock braking', short:'ABS braking', category:'Vehicle physics', overlay:true, animated:true, frames:101,
@@ -325,7 +325,7 @@
       idea:'Project a short segment towards the light. Each screen sample tests whether the ray has just passed behind another object’s visible surface. For scoring, intersect the same finite segment with the scene’s boxes and spheres. The screen trace never reads that geometry test. The smallest gap above bias determines the first thickness at which a hit is possible. The chart counts errors over all eligible samples for each thickness.',
       code:'gap = rayDepth − visibleDepth\nhit = otherObject && 0.012 < gap && gap ≤ thickness\nmismatch = (misses + falseHits) / litCandidates',
       limits:'Tests 480 × 280 pixels with positive diffuse lighting. Convex objects skip themselves. Hidden or off-screen blockers may be unavailable. Long rays at a fixed step count can skip narrow contacts. The geometry score applies the same length cutoff. Blocker misses count rays blocked only by the extra box. Mask vs geometry puts the independent test on the left of the divider.',
-      files:'screen.js · studio.js', reading:['Contact shadows · Epic Games','https://dev.epicgames.com/documentation/unreal-engine/contact-shadows-in-unreal-engine']
+      files:'screen.js · screen-view.js · studio.js', reading:['Contact shadows · Epic Games','https://dev.epicgames.com/documentation/unreal-engine/contact-shadows-in-unreal-engine']
     },
     {
       id:'ssgi', title:'Screen-space global illumination', short:'Screen-space GI', category:'Lighting',
@@ -342,7 +342,7 @@
       idea:'Distribute directions over each visible receiver’s hemisphere with cosine weighting. March through screen depth to the first other surface, discard back-facing hits and read its direct colour. Multiply by the receiver albedo, average all rays including misses, then optionally filter across similar normals and depths. The single-panel crop removes orange radiance from the search while retaining depth. The local probe restricts fills by room and projects directions onto an approximate room boundary.',
       code:'bounce = albedo × sum(directAtHit) / rayCount\nmiss = 0 or probe(direction)\noutput = toneMap(direct + gain × bounce)',
       limits:'One diffuse bounce on a 384 × 224 buffer. Each ray takes up to 16 steps. A 0.36 m slab approximates hidden thickness. Inset removes both sources and receivers. The separate orange test keeps the same rays and scores only the orange term against exact finite segments. Lost and excess light are mean linear RGB before filtering. The probe term stays unfiltered. Mean bounce averages linear RGB contributions over the complete image before tone mapping. Gain is artistic. A single probe cannot resolve every obstruction.',
-      files:'screen.js · panel.js · studio.js', reading:['Screen space global illumination · Epic Games','https://dev.epicgames.com/documentation/unreal-engine/screen-space-global-illumination?application_version=4.27']
+      files:'screen.js · screen-view.js · panel.js · studio.js', reading:['Screen space global illumination · Epic Games','https://dev.epicgames.com/documentation/unreal-engine/screen-space-global-illumination?application_version=4.27']
     },
     {
       id:'traction', title:'Traction control', category:'Vehicle physics', overlay:true, animated:true, frames:81,

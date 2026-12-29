@@ -83,7 +83,7 @@
   // Mark both sides of every horizontal or vertical coverage transition.
   // Ignore the sky. Count matches in both directions within a 3x3 window.
   function edgeScore(actual,truth,w) {
-    if(!Number.isInteger(w) || w<=0 || actual.length!==truth.length || actual.length%w)
+    if(!Number.isInteger(w) || w<=0 || !actual.length || actual.length!==truth.length || actual.length%w)
       throw new RangeError('Expected two equal rectangular masks');
     function edges(mask) {
       const set=new Uint8Array(mask.length);

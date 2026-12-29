@@ -11,6 +11,17 @@
     };
   }
 
+  // Shared kN friction circle for the grip and load experiments.
+  function tyreGrip({longitudinal,lateral,load,mu}) {
+    const limit=mu*load;
+    const request=Math.hypot(longitudinal,lateral);
+    const scale=request>limit ? limit/request : 1;
+    // Independent clamps model a common mistake when combining two axes.
+    const boxX=clamp(longitudinal,-limit,limit), boxY=clamp(lateral,-limit,limit);
+    return {limit,request,scale,fx:longitudinal*scale,fy:lateral*scale,
+      delivered:request*scale,boxX,boxY,independent:Math.hypot(boxX,boxY)};
+  }
+
   // One projected grid per ridge. Coarsen both axes, retaining the boundary.
   function ridgeGrid(distance, radius, full = false) {
     const stride = full ? 1 : distance <= radius ? 1 : distance <= 2 * radius ? 2 : 4;
@@ -112,6 +123,6 @@
     }
     return { peak, worstX, rms: Math.sqrt(sum / count), errors };
   }
-  globalThis.GameTricks = { clamp, mix, random, ridgeGrid, parallax, suspension,
+  globalThis.GameTricks = { clamp, mix, random, tyreGrip, ridgeGrid, parallax, suspension,
     reflection, methods, estimate, sweep };
 })();
