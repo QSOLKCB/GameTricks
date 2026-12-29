@@ -2,7 +2,7 @@
 
 [Run the experiments](index.html) · [All 26 comparisons](README.md) · [Measured results](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
 
-**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. R001 and R002 have software evidence. Later missions remain proposed. Keep the existing settings and results available so a change in the reference remains visible.
+**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. R001 through R003 have software evidence. R004 remains proposed. Keep the existing settings and results available so a change in the reference remains visible.
 
 ## First · Can a shadow stay still through a turn?
 
@@ -31,17 +31,17 @@ GAMETRICKS-R002 · Screen-space lighting · [Implemented and tested in software]
 
 Keep independent geometry tests in the scoring path. Feeding ground truth back into the effect would conceal the missing information.
 
-## Next · Will the split-road car hold a line?
+## Third · Will the split-road car hold a line?
 
-GAMETRICKS-R003 · Vehicle dynamics
+GAMETRICKS-R003 · Vehicle dynamics · [Implemented and tested in software](docs/R003.md)
 
-[Lab 26](src/control.js) measures a yaw moment while travelling straight. Add an optional turning model to this experiment. Keep the original straight run as a control.
+[Lab 26](src/control.js) retains the original straight run as a control. Enable [Turning](src/turn.js) to couple the wheels to a moving chassis.
 
-1. Feed the four forces into a bounded yaw and lateral-motion step. Publish the assumed inertia, units, sign convention and step size.
-2. Swap the high-grip side. Compare mirrored heading and lateral displacement, stopping distance and peak moment. Equal grip with centred steering should produce no turn.
-3. Halve the time step and report drift. Label an unfinished run with remaining speed at the cutoff. Keep the game model's limits with the result.
+- [x] Feed four bounded contact forces into planar motion. The 1 ms step uses 2,200 kg·m² yaw inertia, metres and positive clockwise rotation.
+- [x] Mirror heading and lateral displacement without changing path length or peak moment. Equal grip and centred steering produced zero yaw.
+- [x] Report half-step drift, remaining speed at the 20 s cutoff and model limits. The default final heading moved by 0.375°. The largest difference in 1,000 continuous-input cases was 27.98°. Heading convergence remains unqualified.
 
-## Reuse in an existing game
+## Next · Reuse in an existing game
 
 GAMETRICKS-R004 · Integration and qualification
 
@@ -52,7 +52,8 @@ Run the original comparisons and the new boundary cases with Bun. Check the expo
 ### Follow-up experiments from the audit
 
 - In Lab 22, cache the shared floor projection and exact mask for both grids. Require identical score fields and image bytes on all 64 turn frames at 32² and 256². Compare median and p95 with the same readback settings and include extra memory.
-- In Labs 21, 25 and 26, try steps that do not divide the 10 ms control period. Require explicit rejection or exact control times, finite state and a bounded cutoff. Keep the existing 1 ms and 0.5 ms traces as controls.
+- [x] Labs 21, 25 and 26 reject steps that cannot divide the 10 ms control period. R003 retains the original 1 ms and 0.5 ms controls.
+- In Lab 26, compare the sampled ABS controller with a filtered slip signal on the same 1,000 seeds and the two worst heading cases. Require lower maximum heading drift at 1, 0.5 and 0.25 ms without increasing p95 stopping distance or changing which runs finish. Retain the original valve trace.
 - In Lab 22, vary the overlap width while keeping both atlas footprints fixed. Compare split change, whole-path shimmer and edge F1 to the hard split on the same texels. Require a lower peak split change without increased mean shimmer or reduced F1 before adopting a default.
 - In Lab 24, hold the room boundary, camera and rays fixed and double the probe's angular resolution. Require zero wrong-room fills and lower total lost plus excess orange energy than zero fill with and without the partition. Report probe bytes separately.
 - In Lab 19, compare the whole-window reset with rejection based on projected surface identity after a partial camera jump. Require equal or lower residual error in the first eight frames and no increase in error against the dense mask on continuous flight.

@@ -95,3 +95,9 @@ The starting implementation is [GameTricks at 7b041fd](https://github.com/QSOLKC
 The [merged R001 revision](https://github.com/QSOLKCB/GameTricks/tree/b61a18c5f8a4b769ce8925493019083c09653635) supplies the aircraft, rover, room, box and sphere tests and sampling sequences. The existing entries for Labs 19, 23 and 24 above retain the original AMD and Epic references. Lab 05 supplies the earlier probe comparison.
 
 The two-pose cut, thickness histogram, one-panel source mask, directional probe and independent orange-light score are local experiments. The probe samples an analytic emitter in this room. No external capture, lighting data or third-party implementation was imported. [Reproduction and provenance](R002.md) include the code revision and the [capture script](../tests/capture_lighting.py).
+
+## R003 · Vehicle dynamics
+
+The [merged R002 revision](https://github.com/QSOLKCB/GameTricks/tree/b3b9651a6de6d401b951d13e59f7ead9915294d5) supplies Lab 20's load transfer, Lab 21's synthetic slip curve and controller, Lab 26's four-wheel straight rig and the original car artwork. The references for those labs above still apply.
+
+The [planar model](../src/turn.js), vector slip law, assumed inertia, low-speed thresholds, midpoint step and seeded comparisons were developed in this repository. The [capture](r003-braking.png) shows the local browser experiment. No vehicle data or third-party simulator was imported. The [engineering report](R003.md) explains the assumptions and measured limitations.

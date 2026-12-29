@@ -35,7 +35,7 @@ Can you spot the moment a mountain loses three quarters of its triangles? Does a
 | [23 · Contact shadows](https://qsolkcb.github.io/GameTricks/#contact?compare=true&view=errors) | Lift the rover and move the [extra blocker off screen](https://qsolkcb.github.io/GameTricks/#contact?view=errors&lift=.25&blocker=outside). | Drag across the thickness plot to separate missed blockers in amber from false hits in pink. |
 | [24 · Screen-space global illumination](https://qsolkcb.github.io/GameTricks/#ssgi?compare=true) | Crop the [orange source](https://qsolkcb.github.io/GameTricks/#ssgi?panel=orange&compare=true&wall=true) and compare two probe settings. | Check lost light, excess light and probe reads. Reject any fill behind the partition. |
 | [25 · Traction control](https://qsolkcb.github.io/GameTricks/#traction?compare=true) | Scrub past the change of grip at one second. Try a higher slip target. | Compare wheelspin duration and road speed after four seconds. |
-| [26 · Four-wheel ABS](https://qsolkcb.github.io/GameTricks/#splitabs?compare=true) | Swap left and right friction, then pair the valves by axle. | Check the direction and peak of the yaw moment alongside stopping distance. |
+| [26 · Four-wheel ABS](https://qsolkcb.github.io/GameTricks/#splitabs?compare=true) | Try [Turning](https://qsolkcb.github.io/GameTricks/#splitabs?turning=true&compare=true), swap sides and pair the valves. | Compare path length, lateral offset, heading and peak moment. Halve the step and inspect drift. |
 
 Each lab includes **How it works**, a reference mode, the limits of the experiment and a starting point for porting it. **Export result** saves a local JSON record with settings, measurements and a replay fragment. Paste the fragment after the site URL or the local HTML filename to restore the settings. Labs 10, 19–22, 25 and 26 pause on export and record the selected frame. Timings and free-running animation phases can change on replay.
 
@@ -48,6 +48,12 @@ The [R001 engineering report](docs/R001.md) includes the [worst crossing and its
 ### Inspect missing screen information
 
 The [R002 report](docs/R002.md) pairs [six captures](docs/r002-lighting.png) with [measurements](docs/r002-measurements.json). The original uninterrupted flight, rover without an extra blocker and two-panel light well remain the defaults. The new cut and thickness curves accept pointer, touch and keyboard input. Export includes the selected frame or thickness and its curve. In Lab 24, **Compare** with the orange source cropped puts a zero contribution on each miss on the left and the probe fallback on the right.
+
+### Inspect split-road braking
+
+Lab 26 starts on the original straight rig. Enable **Turning** to release the yaw constraint. The car can slide sideways or backwards. The line follows the mass centre and the nose shows heading. **Compare** adds the pedal-only run. Try **Swap sides** and **Equal grip**, then open **Drift case**. At 55% pedal, changing the integration step moved the final heading by 19.4° in this game model.
+
+The [R003 report](docs/R003.md) includes the [path view](docs/r003-braking.png), [measurements](docs/r003-measurements.json), signs and limitations. Export records the selected run, the differences between 0.5 ms and 1 ms and the first measured ABS pressure difference, when present. A car still moving at 20 s reports distance travelled and remaining speed.
 
 ## Run offline
 
@@ -70,6 +76,7 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 - [Shadow paths](src/shadow-path.js) expose `shadowPose`, `shadowPair`, `measureShadows` and `edgeScore`. Try `GameTricks.snapCentre(.31,.2)` for a 0.4 m centre on a 20 cm grid. Keep pitch fixed through a turn and check the [failure cases and porting example](docs/R001.md#porting). [Screen lighting](src/screen.js) shares a finite depth march between contact shadows and a one-bounce diffuse gather. The geometry reference is only used for scoring.
 - [Camera cuts](src/reuse.js) expose `historyWindow(40,8,'reset')` for a one-frame restart. [Contact sweeps](src/screen.js) histogram minimum gaps in metres. [Local probe lookups](src/panel.js) keep the room constraint separate from the visibility score. See [porting and failure cases](docs/R002.md#porting).
 - [Wheel controllers](src/control.js) expose `tractionRun` and `splitRun`. Both return 10 ms samples and summary statistics without needing a canvas. [Telemetry](src/telemetry.js) replays these samples without rerunning physics on every frame.
+- [Planar braking](src/turn.js) exposes `turnRun`, `resultant` and `advanceBody`. See the [Bun example](docs/R003.md#porting) for inputs, units and a mirror check. Labs 21, 25 and 26 reject steps that cannot divide the 10 ms controller period.
 - [gt_rsqrt.h](include/gt_rsqrt.h) provides a C99 implementation for the two inverse square root constants. It uses `memcpy` for representation transfer. On supported IEEE 754 platforms, try `gt_rsqrt(length_squared, GT_RSQRT_CLASSIC, 1)`. Check for zero length before normalising a vector. Use normal floating-point semantics and disable contraction when comparing bits.
 - [The first measurements](docs/RESULTS.md) include browser timings, test commands and an example where the classic approximation cost more than the native expression.
 
@@ -84,6 +91,6 @@ From the repository root, run `bun test` with Bun 1.3.6 and a C99 compiler named
 3. Add the controls, default inputs, comparison labels and limitations to [labs.js](src/labs.js). Record the inspiration and distinguish an observed effect from a proposed implementation.
 4. Test a known case, a boundary and a failure mode. Check the exported settings and replay the scene. Before adopting it, measure on the destination engine with representative content.
 
-The [refinement roadmap](ROADMAP.md) keeps the next vehicle and integration work in the existing experiments.
+The [refinement roadmap](ROADMAP.md) keeps the remaining integration and qualification work in the existing experiments.
 
 Original code and generated examples are distributed under [Apache 2.0](LICENSE). Referenced videos, papers and guides remain with their respective owners.
