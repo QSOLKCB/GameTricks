@@ -49,6 +49,8 @@ def main():
                 ("contact", dict(blocker="outside", lift=.25)),
                 ("ssgi", dict(panel="orange", probe="open")),
                 ("ssgi", dict(panel="orange", probe="local")),
+                ("ssgi", dict(panel="orange", probe="open", wall=True)),
+                ("ssgi", dict(panel="orange", probe="local", wall=True)),
             ]
         runs = []
         for lab, changes in cases:
