@@ -360,17 +360,18 @@
     },
     {
       id:'splitabs', title:'Four-wheel ABS', short:'Split-road ABS', category:'Vehicle physics', overlay:true, animated:true, frames:101,
-      description:'Brake with different grip on each side and compare stopping distance with the turning moment from unequal forces.',
-      alt:'Four brake pressure and slip displays beside a car on a split-friction road, with a signed yaw moment graph.',
+      description:'Brake on unequal grip. Enable Turning to see where the car slides and which way it ends up facing.',
+      alt:'Wheel slip and yaw moment on the straight rig, or a plan view of the braking path and a heading graph with turning enabled.',
       compare:['Pedal only','Four-wheel ABS'],
       fields:[slider('frame','Replay',35,0,100,1,'%'),slider('speed','Initial speed',100,30,130,5,' km/h'),
         slider('pedal','Brake pedal',100,0,100,5,'%'),slider('left','Left friction',.28,.1,1.2,.01),
-        slider('right','Right friction',.92,.1,1.2,.01),toggle('transfer','Load transfer',true),toggle('pair','Pair valves by axle')],
-      try:'Play with Compare enabled. Swap friction between the left and right sides to reverse the yaw moment. Pair valves to let the higher slip on each axle trigger both pressure releases. Compare distances again. Equal friction should produce zero yaw moment.',
-      idea:'Four wheels share one chassis speed. Each has a separate angular speed, load, brake pressure and slip. Lab 20 supplies front-to-rear transfer from the last deceleration. Each valve uses the Lab 21 controller at a 15% slip target. The yaw graph shows how strongly unequal forces try to turn the car.',
-      code:'braking = sum(wheelForces)\ndeceleration = braking / vehicleMass\nyawMoment = (rightBraking − leftBraking) × track / 2',
-      limits:'Positive moment pulls right. The 1,280 kg rig is constrained to a straight line with no yaw integration, steering or lateral tyre dynamics. The comparison uses the same road and pedal with no modulation. Replay spans the longer run. A car still moving at 20 seconds reports distance travelled. Simulation results only.',
-      files:'control.js · vehicle.js · telemetry.js', source:3, at:68
+        slider('right','Right friction',.92,.1,1.2,.01),toggle('transfer','Load transfer',true),toggle('pair','Pair valves by axle'),
+        toggle('turning','Turning'),toggle('fine','Half step · 0.5 ms')],
+      try:'Enable Turning and Compare. Scrub Replay past the largest heading change. Swap sides to mirror the path, then equalise grip. Pair valves to release both brakes on an axle together. Open Drift case and halve the step to see the sensitivity of the final heading.',
+      idea:'The original straight rig shares one chassis speed. Turning gives each wheel its own road velocity from body motion and yaw. The Lab 21 curve acts against the combined slip vector. Each tyre shares its grip between braking and lateral force. Both contribute to rotation. The controller still reads longitudinal slip every 10 ms. Compare adds pedal-only braking.',
+      code:'contact = (u − yawRate × y, v + yawRate × x)\nmoment = sum(x × Fy − y × Fx)\nyawRate += dt × moment / yawInertia',
+      limits:'Game model only. The default straight rig reports braking moment. Turning uses 1,280 kg, 2,200 kg·m² yaw inertia, centred steering and 1 or 0.5 ms steps. Positive yaw and offset are right. Grip follows each wheel even in a spin. Only pitch transfers load. Synthetic slip, a low-speed floor and a rest threshold affect stops. Valve timing can amplify step differences. Replay spans the longer run. At 20 s a moving car reports travel and remaining speed.',
+      files:'control.js · vehicle.js · turn.js · turn-chart.js · telemetry.js', source:3, at:68
     }
   ];
 })();

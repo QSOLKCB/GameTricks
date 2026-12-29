@@ -267,3 +267,18 @@ Recorded 29 December 2026. The [engineering report](R002.md) includes the [paire
 | 24 | Hide orange radiance, install the partition and use 16 rays per receiver | The unrestricted probe filled 47,997 rays behind the wall. The local version filled zero there, yet still added 810 incorrect contributions elsewhere. |
 
 Each result concerns this controlled scene. Screen-space hit rates alone cannot certify lighting quality.
+
+## R003 · Split-road turning
+
+Recorded 29 December 2026. The straight rig above remains the default. On the same 100 km/h, 0.28 left and 0.92 right inputs, enabling **Turning** lets local wheel speed and lateral slip change the braking forces. The two modes therefore need separate baselines.
+
+| 1 ms run | Travel | Final right offset | Final heading | Peak absolute net moment |
+| --- | ---: | ---: | ---: | ---: |
+| Independent ABS | 100.81 m | +4.24 m | +43.83° | 6.77 kN·m |
+| Swap grip | 100.81 m | −4.24 m | −43.83° | 6.77 kN·m |
+| Paired ABS | 172.69 m | +7.63 m | +5.91° | 2.01 kN·m |
+| Both sides 0.90 | 57.84 m | 0 m | 0° | 0 kN·m |
+
+The independent car rotated as far as 184.37° before coming back. Halving the step changed its final heading by −0.375°. The largest absolute heading change across 1,000 seeded inputs was 27.98°. With 0.20 grip on both sides at 130 km/h, the turning model still had 2.83 m/s remaining after travelling 380.65 m at 20 s.
+
+See the [report](R003.md), [path view](r003-braking.png) and [raw measurements](r003-measurements.json) for the pressure divergence, sample settings and software timings. These are game model results only.

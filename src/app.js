@@ -144,6 +144,7 @@
     syncFields();
   }
   function syncFields() {
+    if(lab.id==='splitabs') get('param-fine').disabled=!params.turning;
     if(lab.id==='reuse') get('param-residual').disabled=params.camera==='loop';
     if(lab.id==='ssgi') {
       for(const key of ['probe','wall','leaks']) get('param-'+key).disabled=params.panel!=='orange';
@@ -157,6 +158,16 @@
     if(lab.id==='baked') get('rebake').disabled=params.baked===params.lamp;
     if(lab.id==='viewmodel') get('param-toolFov').disabled=!params.isolate;
   }
+
+  function changeGrip(equal) {
+    const {left,right}=params;
+    const mean=+((left+right)/2).toFixed(2);
+    paused=true;
+    setSliders(equal?{left:mean,right:mean}:{left:right,right:left});
+    updateAddress();
+  }
+  get('swap-grip').onclick=()=>changeGrip(false);
+  get('equal-grip').onclick=()=>changeGrip(true);
 
   function setSliders(changes) {
     for(const [key,value] of Object.entries(changes)) {
@@ -296,6 +307,10 @@
     current = render(params, compare && lab.overlay);
     other = compare && !lab.overlay ? (current.reference || render(params,true)) : null;
     GameTricks.lightingUI(lab.id,params,current.stats);
+    const driving=lab.id==='splitabs' && params.turning;
+    get('viewer').classList.toggle('driving',driving);
+    get('drive').hidden=!driving;
+    if(driving) GameTricks.turnScores(current.stats);
     const values = current.metrics;
     get('metrics').replaceChildren();
     for(let i=0;i<values.length;i+=2) {

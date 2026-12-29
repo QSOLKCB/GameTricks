@@ -95,14 +95,17 @@ def compare_pixels(page):
         noReach:diff(image('ssgi',{panel:'orange',reach:0}),image('ssgi',{},true)),
         noGain:diff(image('ssgi',{panel:'orange',gain:0}),image('ssgi',{},true)),
         spin:diff(image('traction'),image('traction',{},true)),
-        yaw:diff(image('splitabs'),image('splitabs',{},true))
+        yaw:diff(image('splitabs'),image('splitabs',{},true)),
+        path:diff(image('splitabs'),image('splitabs',{turning:true})),
+        pedalPath:diff(image('splitabs',{turning:true}),image('splitabs',{turning:true},true)),
+        cached:diff(image('splitabs',{turning:true}),image('splitabs',{turning:true}))
       };
     }""")
     print("Differing pixels", checks)
     for key in ("stale", "probe", "liveOrb", "staleMap", "contact", "soft", "axes",
                 "beams", "split", "accumulated", "corner", "brake",
                 "shimmer", "turn", "splitLines", "spatialErrors", "rover", "bounce", "spin", "yaw",
-                "cut", "filled"):
+                "cut", "filled", "path", "pedalPath"):
         assert checks.pop(key) > 0, key
     # GPU float32 can select an adjacent texel at a boundary.
     assert checks.pop("shader") < 1200 * 700 * 0.001
@@ -238,6 +241,67 @@ def exercise_lighting(page, width):
     dark = json.loads(download(page, "#export"))["measured"]
     assert dark["rays"] == dark["lookups"] == dark["meanBounce"] == 0
     print(f"{width}px · cuts, contact sweep, paired probes and repeated resize/replay OK")
+
+
+def exercise_vehicle(page, width):
+    def export():
+        return json.loads(download(page, "#export"))
+
+    page.goto(URL+"#splitabs?left=NaN&right=Infinity&speed=-5&compare=true")
+    settle(page)
+    assert page.locator("#param-fine").is_disabled()
+    assert abs(export()["measured"]["assisted"]["distanceM"]-83.172137) < .0001
+    page.locator("#param-turning").check()
+    page.wait_for_selector("#drive:visible")
+    result = export()
+    measured = result["measured"]
+    a = measured["assisted"]
+    assert result["reference"] == "Pedal only" and measured["model"]["yawInertiaKgM2"] == 2200
+    assert a["peakHeadingRad"] > 3.14 and a["peakOffsetM"] > a["lateralM"] > 0
+    assert abs(measured["halfMinusFull"]["assisted"]["headingRad"]) < .02
+    assert len(measured["current"]["wheels"]) == 4
+    swap = page.locator("#swap-grip")
+    if width == 375:
+        swap.tap()
+    else:
+        swap.click()
+    reflected = export()["measured"]["assisted"]
+    for key in ("headingRad", "lateralM"):
+        assert reflected[key] == -a[key]
+    for key in ("peakMomentNm", "distanceM"):
+        assert reflected[key] == a[key]
+    page.locator("#equal-grip").click()
+    even = export()["measured"]["assisted"]
+    assert even["peakMomentNm"] == even["headingRad"] == even["lateralM"] == 0
+    page.locator("#drive a").click()
+    page.wait_for_function("document.querySelector('#param-pedal').value === '55'")
+    coarse = export()["measured"]
+    drift = coarse["halfMinusFull"]["assisted"]
+    assert abs(drift["headingRad"]) > .25
+    gap = coarse["pressureSplit"]
+    assert gap["wheel"] == 0 and gap["slip"][0] < .12 < gap["slip"][1]
+    assert "2.61 s" in page.locator("#drive-gap").inner_text()
+    page.locator("#param-fine").check()
+    replay = export()
+    fine = replay["measured"]
+    assert fine["assisted"]["dt"] == .0005 and fine["current"]["speed"] == 0
+    assert fine["assisted"]["headingRad"]-coarse["assisted"]["headingRad"] == drift["headingRad"]
+    for w, h in [(812, 375), (width, 900)]:
+        page.set_viewport_size({"width": w, "height": h})
+        page.goto(URL+replay["replay"])
+        page.reload()
+        page.wait_for_selector("#drive:visible")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert export() == replay
+    page.goto(URL+"#splitabs?turning=true&speed=130&left=.2&right=.2&frame=100")
+    settle(page)
+    slick = export()["measured"]["assisted"]
+    assert slick["durationS"] == 20 and not slick["stopped"]
+    assert f'{slick["finalSpeed"]:.2f} m/s' in page.locator("#extra").inner_text()
+    page.locator("#param-turning").uncheck()
+    settle(page)
+    assert page.locator("#drive").is_hidden() and "cutoff" in page.locator("#extra").inner_text()
+    print(f"{width}px · mirrored braking, step drift, cutoff and repeated turn replay OK")
 
 
 def exercise(browser, width):
@@ -474,6 +538,7 @@ def exercise(browser, width):
     assert page.locator("#param-method").input_value() == "classic"
     exercise_turn(page, width)
     exercise_lighting(page, width)
+    exercise_vehicle(page, width)
     assert not errors, errors
     print(f"{width}px · {len(LABS)} labs, controls, notes, comparisons, replay, PNG and JSON OK")
     page.close()

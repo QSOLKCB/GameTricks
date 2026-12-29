@@ -35,6 +35,8 @@
   <script defer src="./src/screen.js"></script>
   <script defer src="./src/panel.js"></script>
   <script defer src="./src/control.js"></script>
+  <script defer src="./src/turn.js"></script>
+  <script defer src="./src/turn-chart.js"></script>
   <script defer src="./src/telemetry.js"></script>
   <script defer src="./src/sources.js"></script>
   <script defer src="./src/labs.js"></script>
@@ -124,6 +126,21 @@
           <div id="study-axis"><span id="axis-left"></span><span id="axis-scale"></span><span id="axis-right"></span></div>
           <div id="study-values"></div>
           <p id="study-note"></p>
+        </div>
+        <div id="drive" hidden>
+          <p id="drive-live"></p>
+          <div class="drive-tools">
+            <strong id="drive-title"></strong>
+            <button id="swap-grip">Swap sides</button>
+            <button id="equal-grip">Equal grip</button>
+            <a href="#splitabs?turning=true&amp;left=1.03&amp;right=0.32&amp;pedal=55&amp;frame=100&amp;compare=true">Drift case</a>
+          </div>
+          <table aria-label="Final positions and peak absolute net moment">
+            <thead><tr><th>Run</th><th>Path m</th><th>Right m</th><th>Yaw °</th><th>kN·m</th></tr></thead>
+            <tbody id="drive-scores"></tbody>
+          </table>
+          <p id="drive-note"></p>
+          <p id="drive-gap" hidden></p>
         </div>
       </div>
       <aside>
