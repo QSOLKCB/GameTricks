@@ -8,13 +8,14 @@
   function splitLines(c,stats) {
     c.save();
     c.font='bold 10px monospace';
-    for(const d of stats.splits.slice(1,-1)) {
+    for(const [i,d] of stats.splits.slice(1,-1).entries()) {
       const row=z=>horizon+eye*lens/z;
       const y=Math.round(row(d))+.5;
-      if(stats.overlapM) {
+      const width=stats.splitWidthsM?.[i]??stats.overlapM;
+      if(width) {
         c.fillStyle='#79faff40';
-        const start=row(d+stats.overlapM);
-        c.fillRect(0,start,600,row(d-stats.overlapM)-start);
+        const start=row(d+width);
+        c.fillRect(0,start,600,row(d-width)-start);
       }
       c.strokeStyle='#8affff';
       c.setLineDash([5,5]);
