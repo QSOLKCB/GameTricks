@@ -143,5 +143,18 @@
       delta[key]=fine[key]-coarse[key];
     return delta;
   }
-  Object.assign(GameTricks,{turnRun,turnModel:model,resultant,advanceBody,stepDrift});
+
+  // Compare only common 10 ms records. A terminal rest sample can be off-grid.
+  // A pressure difference identifies a response, not necessarily the first
+  // differing valve command (a saturated pressure can mask that command).
+  function firstPressureSplit(a,b) {
+    for(let i=1;i<Math.min(a.length,b.length);i++) {
+      if(Math.abs(a[i].t-i/100)>1e-10 || Math.abs(b[i].t-i/100)>1e-10) break;
+      const wheel=a[i].wheels.findIndex((w,j)=>Math.abs(w.pressure-b[i].wheels[j].pressure)>1e-8);
+      if(wheel>=0) return {wheel,commandS:a[i-1].t,slip:[a,b].map(r=>r[i-1].wheels[wheel].slip),
+        nextPressure:[a,b].map(r=>r[i].wheels[wheel].pressure)};
+    }
+    return null;
+  }
+  Object.assign(GameTricks,{turnRun,turnModel:model,resultant,advanceBody,stepDrift,firstPressureSplit});
 })();

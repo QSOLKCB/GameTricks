@@ -127,6 +127,20 @@ test('corrupted yaw, lateral force and displacement cannot pass the independent 
   expect(physical(a,split)).toBe(false);
 });
 
+test('a 12% valve boundary separates the two replayable runs at 2.61 seconds',()=>{
+  const p={...split,left:1.03,right:.32,pedal:55};
+  const [a,b]=[.001,.0005].map(dt=>turnRun(p,true,dt));
+  const gap=GameTricks.firstPressureSplit(a.samples,b.samples);
+  expect(gap.wheel).toBe(0);
+  expect(gap.commandS).toBeCloseTo(2.61,10);
+  expect(gap.slip[0]).toBeLessThan(.12);
+  expect(gap.slip[1]).toBeGreaterThan(.12);
+  expect(gap.nextPressure[0]).toBeCloseTo(.04,10);
+  expect(gap.nextPressure[1]).toBe(0);
+  expect(GameTricks.firstPressureSplit(a.samples,a.samples)).toBeNull();
+  expect(stepDrift(a.stats,b.stats).headingRad*deg).toBeLessThan(-15);
+});
+
 test('1,000 seeded manoeuvres mirror every sample, dissipate energy and share tyre budgets',()=>{
   const rng=random(26003);
   for(let i=0;i<1000;i++) {
