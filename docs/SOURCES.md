@@ -89,3 +89,9 @@ The five experiments below use the existing GameTricks rendering and tyre models
 The starting implementation is [GameTricks at 7b041fd](https://github.com/QSOLKCB/GameTricks/tree/7b041fd08f87f69687e62514341bd3cb1b9bb95d). Lab 18 supplies the box scene, directional projection, slice distribution and continuous ray test. Lab 22 keeps its original pan and the texel-increment reference above. The turn, path-wide fit, overlap experiment, scoring code, timings and [mask crops](r001-crossing.png) were produced here. No external images, captures or measurements enter the comparison.
 
 [3D Lab’s lighting study](https://github.com/QSOLKCB/3DLab/blob/main/docs/LIGHTING.md) provides a useful target for the one-pixel edge check. GameTricks specifies its own receiver resolution, mask threshold, neighbourhood and reference in the [engineering report](R001.md). The scores cannot be compared directly across scenes. The destination projects linked in that report were inspected for integration opportunities only.
+
+## R002 · Screen-space lighting
+
+The [merged R001 revision](https://github.com/QSOLKCB/GameTricks/tree/b61a18c5f8a4b769ce8925493019083c09653635) supplies the aircraft, rover, room, box and sphere tests and sampling sequences. The existing entries for Labs 19, 23 and 24 above retain the original AMD and Epic references. Lab 05 supplies the earlier probe comparison.
+
+The two-pose cut, thickness histogram, one-panel source mask, directional probe and independent orange-light score are local experiments. The probe samples an analytic emitter in this room. No external capture, lighting data or third-party implementation was imported. [Reproduction and provenance](R002.md) include the code revision and the [capture script](../tests/capture_lighting.py).
