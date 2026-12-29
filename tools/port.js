@@ -18,7 +18,7 @@ export const ports={
   },
   vehicle:{
     files:['kernels','vehicle','control','turn','valves','race-grip'],
-    api:'tyreGrip wheelLoads brakeRun tractionRun splitRun updateValves turnRun turnModel resultant advanceBody stepDrift firstPressureSplit valveRun crossingPhase case677 pressureImpulse raceGrip midpointFront loadCases'
+    api:'tyreGrip wheelLoads brakeRun tractionRun splitRun updateValves turnRun turnModel resultant advanceBody stepDrift firstPressureSplit valveRun crossingPhase case677 pressureImpulse raceGrip flagGrip midpointFront loadCases'
   }
 };
 
