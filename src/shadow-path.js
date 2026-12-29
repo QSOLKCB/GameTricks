@@ -45,7 +45,23 @@
     });
     return spans.slice(1).map((v,i)=>Math.min(margin,fraction*Math.max(v,spans[i])));
   }
-  const bands={fixed:0,quarter:.25,half:.5,one:1};
+  // One projected half-width per split per path frame, including holds.
+  // Sort copies so callers can keep their chronological samples.
+  function medianBands(rows) {
+    if(!Array.isArray(rows) || !rows.length || !Array.isArray(rows[0]))
+      throw new RangeError('Expected path widths');
+    const count=rows[0].length,n=rows.length;
+    for(const row of rows) {
+      if(!Array.isArray(row) || row.length!==count) throw new RangeError('Inconsistent split count');
+      for(const v of row) if(!Number.isFinite(v) || v<0) throw new RangeError('Invalid split width');
+    }
+    return rows[0].map((_,i)=>{
+      const values=rows.map(row=>row[i]).sort((a,b)=>a-b);
+      const low=values[Math.floor((n-1)/2)],high=values[Math.floor(n/2)];
+      return low+(high-low)/2;
+    });
+  }
+  const bands={fixed:0,quarter:.25,median:.25,half:.5,one:1};
 
   function shadowPair(p,snapped=true) {
     const {band='fixed'}=p;
@@ -71,17 +87,28 @@
       const sweep=turning && fit==='fixed' ? Array.from({length:17},(_,k)=>bounds(pose(24+k))) : [];
       const width=Math.max(0,...sweep.map(b=>b.width));
       const length=Math.max(0,...sweep.map(b=>b.length));
-      return view=>{
-        const b=bounds(view), dx=(width||b.width)/(n-2), dz=(length||b.length)/(n-2);
+      const geometry=view=>{
+        const b=bounds(view);
+        return {b,dx:(width||b.width)/(n-2),dz:(length||b.length)/(n-2)};
+      };
+      function raster(view) {
+        const {b,dx,dz}=geometry(view);
         const x=b.x+view.pan;
         if(!snapped) return rasterMap(boxes,lo,hi,n,sx,x-n/2*dx,b.z-n/2*dz,dx,dz);
         const anchor=(lo+hi)/2;
         const col=snapIndex(x,dx)-n/2,row=snapIndex(b.z-anchor,dz)-n/2;
         return rasterMap(boxes,lo,hi,n,sx,col*dx,anchor+row*dz,dx,dz,{col,row,anchor});
-      };
+      }
+      return {geometry,raster};
     });
-    const maps=view=>!turning && !margin ? movingMaps(ends,n,view.pan,snapped) : slices.map(make=>make(view));
-    return {frame,snapped,current,previous,ends,overlap,fraction,filter,now:maps(current),old:maps(previous)};
+    // The path is known in advance. No extra depth maps or visibility tests
+    // enter the estimate, even when the user refits each frame.
+    const locked=fraction && band==='median' ? medianBands(Array.from({length:64},(_,i)=>{
+      const view=pose(i);
+      return projectedBands(slices.map(slice=>slice.geometry(view)),view,fraction,margin);
+    })) : null;
+    const maps=view=>!turning && !margin ? movingMaps(ends,n,view.pan,snapped) : slices.map(slice=>slice.raster(view));
+    return {frame,snapped,current,previous,ends,overlap,fraction,locked,filter,now:maps(current),old:maps(previous)};
   }
 
   // This broad phase only accelerates the independent Lab 18 scoring rays.
@@ -136,8 +163,8 @@
   // two atlases, lookups, edge masks and all error accumulators independent.
   function scorer(pair,visit,w,truth) {
     const {frame,snapped,current,previous,now,old,ends,overlap,filter}=pair;
-    const widths=pair.fraction && overlap ? projectedBands(now,current,pair.fraction,overlap) : null;
-    const prior=widths && projectedBands(old,previous,pair.fraction,overlap);
+    const widths=pair.fraction && overlap ? pair.locked??projectedBands(now,current,pair.fraction,overlap) : null;
+    const prior=widths && (pair.locked??projectedBands(old,previous,pair.fraction,overlap));
     const floorPixels=truth.length,actual=new Uint8Array(floorPixels);
     let pixels=0,changed=0,total=0,crossings=0,crossChanged=0,crossDelta=0,reads=0;
     let error=0,closeError=0,close=0;
@@ -220,5 +247,5 @@
     project(shadowPair(p,true),snappedVisit,preview,shadowPair(p,false),freeVisit);
   const measureShadows=(p,snapped=true,visit,preview=false)=>
     scoreShadows(shadowPair(p,snapped),visit,preview);
-  Object.assign(GameTricks,{shadowPose,shadowPair,measureShadows,scoreShadows,compareShadows,edgeScore,projectedBands});
+  Object.assign(GameTricks,{shadowPose,shadowPair,measureShadows,scoreShadows,compareShadows,edgeScore,projectedBands,medianBands});
 })();
