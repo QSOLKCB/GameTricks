@@ -145,14 +145,16 @@
         row.insertCell().textContent=value;
     }
     const preset=fixture?'Case '+caseIndex+' · '+fixture.speed.toFixed(3)+' km/h · '+fixture.pedal.toFixed(3)+
-      '% pedal · μ '+fixture.left.toFixed(5)+' left / '+fixture.right.toFixed(5)+' right · independent, load transfer on. ':'';
+      '% pedal · μ '+fixture.left.toFixed(5)+' left / '+fixture.right.toFixed(5)+
+      ' right · independent, load transfer '+(fixture.transfer?'on. ':'off. '):'';
     const timing=valves==='linear' || valves==='filteredLinear'?
       'The crossing phase is applied one tick later. ':'';
     const schedule=sourceTrace?'Frozen 1 ms log · '+sourceTrace.changes.length+' command changes · '+
       signed(extraTicks,0)+' ticks versus log. ':analytic?'Live feedback. ':'';
     const axle=j=>((s.wheels[j].loadN+s.wheels[j+1].loadN)/1000).toFixed(3);
     const loads=a.maxLoadErrorN!==undefined || caseIndex!==677?
-      (a.maxLoadErrorN!==undefined?'Midpoint':'Lagged')+' · Front '+axle(0)+' kN · Rear '+axle(2)+' kN. ':'';
+      (fixture && !fixture.transfer?'Static':a.maxLoadErrorN!==undefined?'Midpoint':'Lagged')+
+      ' · Front '+axle(0)+' kN · Rear '+axle(2)+' kN. ':'';
     get('drive-note').textContent=preset+loads+timing+schedule+'Δ = 0.5 ms minus 1 ms. Last column shows peak net moment. '+
       (!d.assisted.sameOutcome || !d.unassisted.sameOutcome?'Step size changed which run stopped before 20 s. '
         :'Grip stays with each wheel through a spin. ')+

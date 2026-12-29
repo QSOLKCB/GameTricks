@@ -219,6 +219,14 @@ def exercise_turn(page, width):
     page.reload()
     page.wait_for_selector("#scores td")
     assert json.loads(download(page, "#export")) == frozen
+    for band, enabled in (("near", [widths[0], 0]), ("far", [0, widths[1]])):
+        page.locator("#param-band").select_option(band)
+        single = json.loads(download(page, "#export"))
+        assert single["measured"]["splitWidthsM"] == single["measured"]["previousWidthsM"] == enabled
+        page.goto(URL+single["replay"])
+        page.reload()
+        page.wait_for_selector("#scores td")
+        assert json.loads(download(page, "#export")) == single
     page.locator("#param-blend").uncheck()
     assert page.locator("#param-band").is_disabled()
     assert json.loads(download(page, "#export"))["measured"] == hard
@@ -379,7 +387,7 @@ def exercise_vehicle(page, width):
     assert swap.is_visible() and page.locator("#param-speed").is_visible()
     page.locator("#param-impulse").select_option("frozen")
     page.locator("#param-valves").select_option("sampled")
-    for index in (125, 293):
+    for index in (125, 293, 881):
         page.locator("#param-loadCase").select_option(f"c{index}")
         assert swap.is_hidden() and page.locator("#param-speed").is_hidden()
         original = export()["measured"]
@@ -396,6 +404,15 @@ def exercise_vehicle(page, width):
         page.wait_for_selector("#drive:visible")
         assert export() == solved
         page.locator("#param-midLoad").uncheck()
+    page.locator("#param-loadCase").select_option("c264")
+    static = export()
+    assert static["measured"]["caseIndex"] == 264 and not static["measured"]["fixture"]["transfer"]
+    assert page.locator("#param-midLoad").is_disabled()
+    assert "load transfer off. Static" in page.locator("#drive-note").inner_text()
+    page.goto(URL+static["replay"])
+    page.reload()
+    page.wait_for_selector("#drive:visible")
+    assert export() == static
     page.locator("#param-loadCase").select_option("manual")
     assert swap.is_visible() and page.locator("#param-speed").is_visible()
     page.goto(URL+"#splitabs?turning=true&speed=130&left=.2&right=.2&frame=100")

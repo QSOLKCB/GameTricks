@@ -44,7 +44,7 @@ def sources(checkout, trials, flag_run=False):
     return code
 
 
-def profile(browser, code, files, mode, scenario, keep_trace):
+def destination_page(browser, code, files):
     page = browser.new_page(viewport=VIEW, offline=True, reduced_motion="reduce")
 
     def serve(route):
@@ -60,6 +60,11 @@ def profile(browser, code, files, mode, scenario, keep_trace):
     page.route("**/*", serve)
     page.goto("http://localhost/")
     page.add_script_tag(content=code)
+    return page
+
+
+def profile(browser, code, files, mode, scenario, keep_trace):
+    page = destination_page(browser, code, files)
     run = page.evaluate(Path(__file__).with_name("consumer.js").read_text(),
                         dict(mode=mode, warm=WARM, count=COUNT, scenario=scenario, keepTrace=keep_trace))
     page.close()

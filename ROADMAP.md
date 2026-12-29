@@ -80,8 +80,20 @@ GAMETRICKS-R004 · Integration and qualification · [Implemented and qualified l
 - [x] Lab 26 · Reproduce cases 125 and 293 and test midpoint load transfer. The 1,000 frozen ABS runs passed both halvings. Live ABS kept the stop identities but changed 333 command sequences at 1 ms. Keep lagged loads.
 - [x] Destination · Replay the three Flag Run courses at five lateral multipliers. All 87,802 requests matched grip, capacity and utilisation and all 15 finish records matched. Scaling load transfer too failed the independent wheel checks. Keep the Flag Run adapter separate from isotropic grip.
 
-### Next qualification experiments
+<a id="next-qualification-experiments"></a>
 
-- Lab 22 · Test the near and far split independently at the frozen quarter-texel widths on all ten paths. Measure each split's contribution to the peak and to within-slice shimmer. Require lower total peak than hard splits with no increase in mean shimmer or floor MAE, no loss of edge F1 and no more reads than the two frozen bands.
-- Lab 26 · Locate the first changed valve decisions in live cases 881, 264 and 293. Replay the original and midpoint logs on both load models. Require each self-replay to reproduce the full trajectory. Swap one wheel's first changed command interval, verify that all earlier samples match and that undoing the swap restores the trajectory. Measure the effect on heading and stop distance before proposing a controller change.
-- Destination · Run the Flag Run driver with feedback at each grip setting on all three courses and all three cars. Compare the resulting tapes with the fixed-input controls. Include an obstacle strike and a penalty. Require matching driver decisions, impact ticks, gate results and finish records between the game and the port, with per-demand telemetry errors below 10⁻¹².
+### GAMETRICKS-R005 · The final qualification
+
+[Acceptance rules, measurements and reproduction](docs/R005.md) · All three experiments completed. Adoption remains separate.
+
+- [x] Lab 22 · On identical atlases, near-only blending passed 7/10 paths, far-only passed 2/10 and both bands passed 7/10. Separate crossing peaks and within-slice shimmer explain why no setting qualified on all ten. Keep hard splits.
+- [x] Lab 26 · All 18 live schedules in cases 881, 264 and 293 reproduced every sample. The 12 single-wheel interventions preserved the prefix and reversed exactly. The mixed control still fails the second drift and stopping-distance checks. Retain lagged loads and the sampled controller.
+- [x] Destination · The pinned Flag Run driver and port matched on all 45 feedback and 45 fixed-input scenarios, including impacts and penalties. A disturbed feedback drive also reproduced a missed gate. Keep the lateral adapter separate. No game adoption or speedup follows from these tests.
+
+### Next · GAMETRICKS-R006 · The Gauntlet
+
+After R005 merges, audit the merged candidate for v1.0.0. Cover all 26 labs, at least 1,000 additional seeded replay cases, offline and Pages behaviour, clean portable exports, the pinned consumer and paired performance. Require reproducible references and no unresolved material correctness, replay, data-loss or regression failures before recommending release.
+
+### Deferred research
+
+Lab 26 · Case 293 at tick 816 crossed zero contact speed during a spin. Compare a regularised slip sensor against the original on mirrored near-zero crossings and the full mixed and all-ABS populations. Require finite, symmetric transitions, unchanged stop identities, no longer p95 stops and lower maximum heading drift at both halvings. Keep this controller experiment outside release qualification.

@@ -147,7 +147,8 @@
     if(lab.id==='splitabs') {
       const preset=params.turning && (params.case677 || params.loadCase!=='manual');
       get('param-loadCase').disabled=!params.turning || params.case677;
-      get('param-midLoad').disabled=!params.turning || (!preset && !params.transfer);
+      const transfer=params.case677 || (GameTricks.loadCases[params.loadCase]?.transfer??params.transfer);
+      get('param-midLoad').disabled=!params.turning || !transfer;
       for(const key of ['fine','case677','valves','impulse']) get('param-'+key).disabled=!params.turning;
       for(const key of Object.keys(GameTricks.case677))
         get('param-'+key).closest('.field').hidden=preset;
@@ -248,7 +249,7 @@
       scores.append(tr);
     }
     const count=n=>n.toLocaleString('en-US');
-    const width=s.splitWidthsM?(params.band==='median'?'Path medians ':'Half-widths ')+
+    const width=s.splitWidthsM?(['median','near','far'].includes(params.band)?'Path medians ':'Half-widths ')+
       s.splitWidthsM.map(v=>(v*100).toFixed(2)+' cm').join(' / '):
       params.blend?'15 cm blend':'hard split';
     get('coverage').textContent=count(s.pixels)+' shared · '+count(s.excluded)+' excluded · '+

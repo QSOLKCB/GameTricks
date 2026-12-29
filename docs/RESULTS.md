@@ -320,3 +320,11 @@ Recorded 29 December 2026. The [follow-up report](QUALIFICATION.md) gives the ex
 - **Lab 22** · [Median quarter-texel widths](median-splits.json) passed seven of ten paths. All reduced peak change relative to hard splits and used fewer reads than moving widths. The 32² 45° turn still raised floor error and the 64² and 256² quarter turns raised shimmer. Keep hard splits.
 - **Lab 26** · [Midpoint loads](pitch-sweep.json) reduced worst heading drift from 2.427° to 0.269° and 1.422° to 0.067° across the two halvings on 1,000 frozen ABS logs. Live ABS kept all 896 stop identities, but 333 command sequences changed at 1 ms. Keep lagged transfer.
 - **Outruin3D** · [Flag Run](flag-run.json) matched all 15 finish records including both missed gates at 60% lateral grip. On the tested build all 87,802 grip scales, capacities and utilisation values matched exactly. All twelve non-unit runs detected the fault that altered load transfer too. The fixed tapes had no obstacle hits.
+
+## R005 · The final qualification
+
+29 December 2026 · [Engineering report, controls and reproduction](R005.md)
+
+- **Lab 22** · [First band only, last only and both](split-boundaries.json) passed 7, 2 and 7 of ten paths respectively. Even a split with zero crossing change could contribute within-slice shimmer.
+- **Lab 26** · [Eighteen live schedules](valve-decisions.json) reproduced all 406,451 recorded states. One 10 ms change in case 264 shifted heading by over 100° under fixed subsequent commands. Live step halving changed it by 5.48°. Keep sampled valves and lagged loads.
+- **Outruin3D** · [Independent drivers](flag-feedback.json) matched across 263,389 feedback and 263,723 fixed-input demands. All finished. The standard feedback drives hit three obstacles and missed no flags. A separate forced wide entry reproduced a two-second penalty.

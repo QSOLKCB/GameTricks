@@ -49,6 +49,8 @@ Try [the 90° turn at 256²](index.html#stable?path=turn&matched=true&size=256&y
 
 On [the 64² turn](index.html#stable?path=turn&matched=true&size=64&yaw=45&frame=32&blend=true&band=median&lines=true&compare=true), scan **¼ texel · path median** and then **¼ projected texel**. The median fixes each split's width across the 64 frames. On this turn the fixed widths reduce shimmer and depth reads, but the worst jump grows relative to the moving widths.
 
+Try [the first split alone](index.html#stable?path=turn&matched=true&size=64&yaw=90&frame=52&blend=true&band=near&lines=true&compare=true), then **Median · last split only**. A width of zero means a hard boundary. On this 90° path the first band alone passed the [spatial, temporal and sampling checks](docs/R005.md). Enabling both raised shimmer.
+
 ### Inspect missing screen information
 
 The [R002 report](docs/R002.md) pairs [six captures](docs/r002-lighting.png) with [measurements](docs/r002-measurements.json). The original uninterrupted flight, rover without an extra blocker and two-panel light well remain the defaults. The new cut and thickness curves accept pointer, touch and keyboard input. Export includes the selected frame or thickness and its curve. In Lab 24, **Compare** with the orange source cropped puts a zero contribution on each miss on the left and the probe fallback on the right.
@@ -64,6 +66,8 @@ Open [exact case 677](index.html#splitabs?turning=true&case677=true&valves=filte
 To isolate pressure integration, [replay the filtered commands](index.html#splitabs?turning=true&case677=true&valves=filtered&frame=100&compare=true&impulse=area). Under **Brake pressure** compare the two **1 ms log** choices. Both use the same valve schedule. Switch to **Live · analytic** and halve the step to see how changing the feedback affects heading. Export includes the original and applied logs for frozen runs.
 
 Open [pitch case 125](index.html#splitabs?turning=true&loadCase=c125&impulse=frozen&frame=50&compare=true). Toggle **Midpoint axle loads**. Watch the front and rear loads during braking and compare the final heading differences. Repeat with **Exact case 293** under **Pitch test**. Change **Brake pressure** to **Live · midpoint** to let the valves respond to the new dynamics.
+
+In [case 881](index.html#splitabs?turning=true&loadCase=c881&frame=100&compare=true), the first changed rear-left command at 0.47 s precedes a 114.76° difference between steps. Try **Exact case 264** to isolate step size with load transfer off. The [valve replay](docs/R005.md) tests a single 10 ms command change with the rest of the schedule fixed.
 
 ## Run offline
 
@@ -100,7 +104,7 @@ The example checks a +790 N·m clockwise moment, a 100.81 m path and mirrored of
 
 The [R004 report](docs/R004.md) records the original portable examples. See [valve replay and the first hardware run](docs/QUALIFICATION.md) and [projected widths, pressure impulses and shoulder and drift trials](docs/QUALIFICATION-2.md) for measured limits and integration examples.
 
-The [latest qualification report](docs/QUALIFICATION-3.md) covers median split widths, midpoint load transfer and all 15 Flag Run trials, with examples and instructions to reproduce the measurements.
+The [median and pitch controls](docs/QUALIFICATION-3.md) include the original 15 Flag Run trials. [R005](docs/R005.md) isolates both cascade boundaries and individual ABS decisions, then compares 45 independent feedback drives against 45 fixed-input controls. The defaults remain unchanged.
 
 ### Source files
 

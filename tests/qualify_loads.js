@@ -16,6 +16,10 @@ function pair() {
 }
 
 function compare(row,base,trial,i,logs) {
+  for(const runs of [base,trial]) {
+    if(runs.some(r=>r.stats.stopped!==runs[0].stats.stopped))
+      throw new Error('Halving changed stop identity at '+i);
+  }
   add(row.lagged,base,i,base,logs);
   add(row.midpoint,trial,i,base,logs);
   for(const {stats:s} of trial) {
@@ -59,4 +63,7 @@ function qualify() {
   return {seed,count,steps,cases,frozen,live,mixed,pass:frozen.pass && live.pass && mixed.pass};
 }
 
-if(import.meta.main) console.log(JSON.stringify(qualify(),null,2));
+if(import.meta.main && Bun.argv[2]==='--decisions') {
+  const {decisions}=await import('./valve_decisions.js');
+  console.log(JSON.stringify(decisions(Bun.argv[3])).replace(/"(i|id|from)":/g,'\n"$1":'));
+} else if(import.meta.main) console.log(JSON.stringify(qualify(),null,2));
