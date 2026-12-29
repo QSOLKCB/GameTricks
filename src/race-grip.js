@@ -3,8 +3,8 @@
 // The support factor scales the normal loads. Only grip changes at the rear.
 (() => {
   'use strict';
-  const {clamp,wheelLoads,turnModel,tyreGrip,corner}=GameTricks;
-  const k=turnModel.massKg/4000;
+  const {clamp,wheelLoads,turnModel,limitGrip,corner}=GameTricks;
+  const staticKN=turnModel.massKg/1000*corner.g;
   const limit=.3*turnModel.wheelbaseM/corner.height;
 
   function raceGrip(ax,ay,mu,support=1,rear=1,probe=null,cap=true) {
@@ -14,12 +14,15 @@
     // The destination caps front load at 20–80%. The uncapped path is
     // retained for the boundary fault fixture.
     const loadsKN=wheelLoads(cap?clamp(-ax/g,-limit,limit):-ax/g,ay/g);
-    const demand=Math.hypot(ax,ay)*k;
+    // Keep the driver's request and the friction budget in m/s². Converting
+    // both to forces first can magnify roundoff in rival steering feedback.
+    const demand=Math.hypot(ax,ay)/4;
+    const capacity=mu*support*corner.g;
     let total=0;
     for(let i=0;i<4;i++) {
+      const share=loadsKN[i]/staticKN;
+      total+=limitGrip(ax/4,ay/4,capacity*share*(i>=2?rear:1)).delivered;
       loadsKN[i]*=support;
-      total+=tyreGrip({longitudinal:ax*k,lateral:ay*k,load:loadsKN[i],
-        mu:mu*(i>=2?rear:1)}).delivered;
     }
     const scale=demand?total/(4*demand):1;
     if(!Number.isFinite(demand) || !Number.isFinite(scale) || !loadsKN.every(Number.isFinite)) throw new RangeError('Invalid force budget');

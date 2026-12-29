@@ -13,7 +13,10 @@
 
   // Shared kN friction circle for the grip and load experiments.
   function tyreGrip({longitudinal,lateral,load,mu}) {
-    const limit=mu*load;
+    return limitGrip(longitudinal,lateral,mu*load);
+  }
+  // Either forces or accelerations, with the same units for both axes and the limit.
+  function limitGrip(longitudinal,lateral,limit) {
     const request=Math.hypot(longitudinal,lateral);
     const scale=request>limit ? limit/request : 1;
     // Independent clamps model a common mistake when combining two axes.
@@ -123,6 +126,6 @@
     }
     return { peak, worstX, rms: Math.sqrt(sum / count), errors };
   }
-  globalThis.GameTricks = { clamp, mix, random, tyreGrip, ridgeGrid, parallax, suspension,
+  globalThis.GameTricks = { clamp, mix, random, tyreGrip, limitGrip, ridgeGrid, parallax, suspension,
     reflection, methods, estimate, sweep };
 })();
