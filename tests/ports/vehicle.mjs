@@ -1,5 +1,5 @@
 // Order FL, FR, RL, RR. Signed newtons, clockwise positive.
-import {resultant,turnRun,stepDrift,case677,valveRun,pressureImpulse} from './gametricks.mjs';
+import {resultant,turnRun,stepDrift,case677,valveRun,pressureImpulse,raceGrip} from './gametricks.mjs';
 
 const zero={fx:0,fy:0};
 const force=resultant([zero,{fx:-1000,fy:0},zero,zero]);
@@ -19,3 +19,7 @@ if(frozen.extraTicks || Math.abs(log.stats.headingRad-frozen.stats.headingRad)>.
 // Build at 4/s from zero to 2% in 5 ms, then hold for 5 ms.
 if(Math.abs(pressureImpulse(0,false,.02,.01)-.00015)>1e-15)
   throw new Error('Pressure integral mismatch');
+
+const road=raceGrip(-17,0,1.14);
+if(Math.abs(road.scale-.6315694117647058)>1e-12)
+  throw new Error('Destination axle cap mismatch');

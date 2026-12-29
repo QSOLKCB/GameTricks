@@ -95,6 +95,6 @@
       releases,peakSlip,finalSpeed:speed,dt};
     return {samples,stats};
   }
-  GameTricks.corner={mass,g,radius,inertia,track,wheelbase,releaseValve,pressureRate,brakePressure,controlTicks};
+  GameTricks.corner={mass,g,radius,inertia,track,wheelbase,height,releaseValve,pressureRate,brakePressure,controlTicks};
   Object.assign(GameTricks,{wheelLoads,loadRun,brakeCurve,brakeRun});
 })();

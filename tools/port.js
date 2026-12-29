@@ -17,8 +17,8 @@ export const ports={
     api:'studio depthHit thicknessSweep blocksRay contactStudy roverScene lightWell gather bakePanel lookupProbe orangeRay'
   },
   vehicle:{
-    files:['kernels','vehicle','control','turn','valves'],
-    api:'tyreGrip wheelLoads brakeRun tractionRun splitRun updateValves turnRun turnModel resultant advanceBody stepDrift firstPressureSplit valveRun crossingPhase case677 pressureImpulse'
+    files:['kernels','vehicle','control','turn','valves','race-grip'],
+    api:'tyreGrip wheelLoads brakeRun tractionRun splitRun updateValves turnRun turnModel resultant advanceBody stepDrift firstPressureSplit valveRun crossingPhase case677 pressureImpulse raceGrip'
   }
 };
 
