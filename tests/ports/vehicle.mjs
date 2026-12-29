@@ -1,5 +1,5 @@
 // Order FL, FR, RL, RR. Signed newtons, clockwise positive.
-import {resultant,turnRun,stepDrift,case677,valveRun} from './gametricks.mjs';
+import {resultant,turnRun,stepDrift,case677,valveRun,pressureImpulse} from './gametricks.mjs';
 
 const zero={fx:0,fy:0};
 const force=resultant([zero,{fx:-1000,fy:0},zero,zero]);
@@ -15,3 +15,7 @@ const log=valveRun(case677,.001,'filtered');
 const frozen=valveRun(case677,.0005,'filtered',JSON.parse(JSON.stringify(log.trace)));
 if(frozen.extraTicks || Math.abs(log.stats.headingRad-frozen.stats.headingRad)>.00025)
   throw new Error('Frozen valve schedule mismatch');
+
+// Build at 4/s from zero to 2% in 5 ms, then hold for 5 ms.
+if(Math.abs(pressureImpulse(0,false,.02,.01)-.00015)>1e-15)
+  throw new Error('Pressure integral mismatch');

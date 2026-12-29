@@ -146,7 +146,7 @@
   function syncFields() {
     if(lab.id==='splitabs') {
       const preset=params.turning && params.case677;
-      for(const key of ['fine','case677','valves']) get('param-'+key).disabled=!params.turning;
+      for(const key of ['fine','case677','valves','impulse']) get('param-'+key).disabled=!params.turning;
       for(const key of Object.keys(GameTricks.case677))
         get('param-'+key).closest('.field').hidden=preset;
       get('swap-grip').hidden=get('equal-grip').hidden=preset;
@@ -160,6 +160,7 @@
       get('param-yaw').disabled=params.path!=='turn';
       get('param-fit').disabled=params.path!=='turn' || !params.yaw;
       get('param-matched').disabled=get('param-blend').disabled=get('param-lines').disabled=params.count===1;
+      get('param-band').disabled=!params.matched || !params.blend || params.count===1;
     }
     if(lab.id==='baked') get('rebake').disabled=params.baked===params.lamp;
     if(lab.id==='viewmodel') get('param-toolFov').disabled=!params.isolate;
@@ -204,7 +205,7 @@
     const id=revision,button=get('scan'),peaks=get('peaks');
     button.disabled=true;
     peaks.hidden=true;
-    let split,shimmer,mean=0,edge=0;
+    let split,shimmer,mean=0,edge=0,mae=0,reads=0;
     for(let frame=0;frame<64;frame++) {
       button.textContent=(frame+1)+' / 64';
       await new Promise(requestAnimationFrame);
@@ -212,6 +213,8 @@
       const s=GameTricks.measureShadows({...params,frame});
       mean+=s.shimmer/64;
       edge+=s.edges.f1/64;
+      mae+=s.mae/64;
+      reads+=s.depthReads/64;
       if(s.crossDelta>0 && (!split || s.crossDelta>split.crossDelta)) split=s;
       // A filtered lookup on an integer-shifted grid can differ by roundoff.
       if(s.shimmer>1e-12 && (!shimmer || s.shimmer>shimmer.shimmer)) shimmer=s;
@@ -219,7 +222,7 @@
     peaks.replaceChildren(make('span',split?'Peak split change · '+split.crossDelta.toFixed(2):
       shimmer?'No split changes':'No snapped changes'));
     peaks.append(make('span','Snapped means · Shimmer '+(100*mean).toFixed(6)+'% · Edge F1 '+
-      (100*edge).toFixed(4)+'%'));
+      (100*edge).toFixed(4)+'% · Floor MAE '+(100*mae).toFixed(6)+'% · '+reads.toFixed(1)+' depth reads'));
     const targets=split && split===shimmer ? [['Worst split & shimmer',split]] :
       [['Worst split',split],['Peak shimmer',shimmer]];
     for(const [label,s] of targets) {
@@ -243,9 +246,11 @@
       scores.append(tr);
     }
     const count=n=>n.toLocaleString('en-US');
+    const width=s.splitWidthsM?'Half-widths '+s.splitWidthsM.map(v=>(v*100).toFixed(2)+' cm').join(' / '):
+      params.blend?'15 cm blend':'hard split';
     get('coverage').textContent=count(s.pixels)+' shared · '+count(s.excluded)+' excluded · '+
       count(s.crossings)+' crossed a split · '+count(s.depthReads)+' depth reads per grid'+
-      (params.matched && params.count>1?' · 60 cm margins · '+(params.blend?'15 cm blend':'hard split')+
+      (params.matched && params.count>1?' · 60 cm margins · '+width+
         ' · Snapped split change '+s.crossDelta.toFixed(2):'');
     get('legend').textContent=params.mask?'Amber shows change, green marks change on a split crossing and blue marks excluded ground.':
       params.errors?'Amber marks missing shadow and pink marks excess shadow against the exact boxes.':

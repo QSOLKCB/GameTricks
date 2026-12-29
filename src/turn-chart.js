@@ -79,13 +79,17 @@
     disk(c,x,chartY(height(s)),6,lime);
   }
 
-  let key,coarse,fine,pressureSplit;
+  let key,coarse,fine,pressureSplit,sourceTrace;
   function turnChart(p,compare) {
     if(p.case677) p={...p,...GameTricks.case677};
-    const trial=p.case677 || (p.valves && p.valves!=='sampled');
-    const id=[p.speed,p.pedal,p.left,p.right,p.transfer,p.pair,p.valves,p.case677].join('/');
+    const frozen=p.impulse==='frozen' || p.impulse==='area';
+    const analytic=p.impulse==='area' || p.impulse==='feedback';
+    const trial=frozen || analytic || p.case677 || (p.valves && p.valves!=='sampled');
+    const id=[p.speed,p.pedal,p.left,p.right,p.transfer,p.pair,p.valves,p.case677,p.impulse].join('/');
     if(key!==id) {
-      const pair=dt=>[trial?GameTricks.valveRun(p,dt,p.valves):turnRun(p,true,dt),turnRun(p,false,dt)];
+      sourceTrace=frozen?GameTricks.valveRun(p,.001,p.valves).trace:undefined;
+      const pair=dt=>[trial?GameTricks.valveRun(p,dt,p.valves,sourceTrace,analytic):turnRun(p,true,dt),
+        turnRun(p,false,dt,undefined,analytic)];
       coarse=pair(.001);
       fine=pair(.0005);
       pressureSplit=GameTricks.firstPressureSplit(coarse[0].samples,fine[0].samples);
@@ -116,13 +120,15 @@
       stats:{frame:p.frame,timeS:time,current:s,assisted:a,unassisted:b,model:turnModel,pressureSplit,
         ...(p.case677?{fixture:GameTricks.case677}:{}),
         ...(trial?{valves:p.valves,trace:abs.trace}:{}),
+        ...(frozen || analytic?{analytic,sourceTrace,extraTicks:abs.extraTicks}:{}),
         halfMinusFull:{assisted:differences[0],unassisted:differences[1]}},
       metrics:[a.stopped?'ABS stop':'ABS at 20 s',a.distanceM.toFixed(1)+' m',
         b.stopped?'Pedal stop':'Pedal at 20 s',b.distanceM.toFixed(1)+' m'],
       note:'ABS · '+end(a)+' / Pedal · '+end(b)+' · Peak ABS offset '+a.peakOffsetM.toFixed(2)+' m'};
   }
 
-  function turnScores({assisted:a,unassisted:b,halfMinusFull:d,current:s,pressureSplit:gap,fixture,valves}) {
+  function turnScores({assisted:a,unassisted:b,halfMinusFull:d,current:s,pressureSplit:gap,fixture,valves,
+    sourceTrace,extraTicks,analytic}) {
     const get=id=>document.getElementById(id);
     get('drive-live').textContent='ABS · '+s.t.toFixed(2)+' s · '+(s.speed*3.6).toFixed(1)+
       ' km/h · '+signed(degrees(s.headingRad))+'° · '+signed(s.y,2)+' m';
@@ -139,7 +145,9 @@
       '% pedal · μ '+fixture.left.toFixed(5)+' left / '+fixture.right.toFixed(5)+' right · independent, load transfer on. ':'';
     const timing=valves==='linear' || valves==='filteredLinear'?
       'The crossing phase is applied one tick later. ':'';
-    get('drive-note').textContent=preset+timing+'Δ = 0.5 ms minus 1 ms. Last column shows peak net moment. '+
+    const schedule=sourceTrace?'Frozen 1 ms log · '+sourceTrace.changes.length+' command changes · '+
+      signed(extraTicks,0)+' ticks versus log. ':analytic?'Live feedback. ':'';
+    get('drive-note').textContent=preset+timing+schedule+'Δ = 0.5 ms minus 1 ms. Last column shows peak net moment. '+
       (!d.assisted.sameOutcome || !d.unassisted.sameOutcome?'Step size changed which run stopped before 20 s. '
         :'Grip stays with each wheel through a spin. ')+
       'The car symbols are enlarged.';
