@@ -328,3 +328,9 @@ Recorded 29 December 2026. The [follow-up report](QUALIFICATION.md) gives the ex
 - **Lab 22** · [First band only, last only and both](split-boundaries.json) passed 7, 2 and 7 of ten paths respectively. Even a split with zero crossing change could contribute within-slice shimmer.
 - **Lab 26** · [Eighteen live schedules](valve-decisions.json) reproduced all 406,451 recorded states. One 10 ms change in case 264 shifted heading by over 100° under fixed subsequent commands. Live step halving changed it by 5.48°. Keep sampled valves and lagged loads.
 - **Outruin3D** · [Independent drivers](flag-feedback.json) matched across 263,389 feedback and 263,723 fixed-input demands. All finished. The standard feedback drives hit three obstacles and missed no flags. A separate forced wide entry reproduced a two-second penalty.
+
+## R006 · The Gauntlet
+
+29 December 2026 · [Coverage, defects, timing distributions and reproduction](R006.md)
+
+All 26 labs reproduced their default, minimum, maximum and 40 seeded exports each. The candidate corrects sample selection at 8.20 s on a 20 s trace, the one-second grip transition at 73 substeps per command and replay links that could silently change settings. The archived domain controls and R005 summaries reproduced unchanged.
