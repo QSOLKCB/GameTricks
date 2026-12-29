@@ -219,6 +219,14 @@ def exercise_turn(page, width):
     page.reload()
     page.wait_for_selector("#scores td")
     assert json.loads(download(page, "#export")) == frozen
+    for band, enabled in (("near", [widths[0], 0]), ("far", [0, widths[1]])):
+        page.locator("#param-band").select_option(band)
+        single = json.loads(download(page, "#export"))
+        assert single["measured"]["splitWidthsM"] == single["measured"]["previousWidthsM"] == enabled
+        page.goto(URL+single["replay"])
+        page.reload()
+        page.wait_for_selector("#scores td")
+        assert json.loads(download(page, "#export")) == single
     page.locator("#param-blend").uncheck()
     assert page.locator("#param-band").is_disabled()
     assert json.loads(download(page, "#export"))["measured"] == hard

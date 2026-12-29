@@ -248,7 +248,7 @@
       scores.append(tr);
     }
     const count=n=>n.toLocaleString('en-US');
-    const width=s.splitWidthsM?(params.band==='median'?'Path medians ':'Half-widths ')+
+    const width=s.splitWidthsM?(['median','near','far'].includes(params.band)?'Path medians ':'Half-widths ')+
       s.splitWidthsM.map(v=>(v*100).toFixed(2)+' cm').join(' / '):
       params.blend?'15 cm blend':'hard split';
     get('coverage').textContent=count(s.pixels)+' shared · '+count(s.excluded)+' excluded · '+

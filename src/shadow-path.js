@@ -61,7 +61,7 @@
       return low+(high-low)/2;
     });
   }
-  const bands={fixed:0,quarter:.25,median:.25,half:.5,one:1};
+  const bands={fixed:0,quarter:.25,median:.25,near:.25,far:.25,half:.5,one:1};
 
   function shadowPair(p,snapped=true) {
     const {band='fixed'}=p;
@@ -103,10 +103,14 @@
     });
     // The path is known in advance. No extra depth maps or visibility tests
     // enter the estimate, even when the user refits each frame.
-    const locked=fraction && band==='median' ? medianBands(Array.from({length:64},(_,i)=>{
+    const locked=fraction && ['median','near','far'].includes(band) ? medianBands(Array.from({length:64},(_,i)=>{
       const view=pose(i);
       return projectedBands(slices.map(slice=>slice.geometry(view)),view,fraction,margin);
     })) : null;
+    if(locked && band!=='median') {
+      const keep=band==='near'?0:locked.length-1;
+      for(let i=0;i<locked.length;i++) if(i!==keep) locked[i]=0;
+    }
     const maps=view=>!turning && !margin ? movingMaps(ends,n,view.pan,snapped) : slices.map(slice=>slice.raster(view));
     return {frame,snapped,current,previous,ends,overlap,fraction,locked,filter,now:maps(current),old:maps(previous)};
   }
@@ -200,7 +204,7 @@
           crossDelta+=delta;
         }
       }
-      if(visit) visit(index,x,z,d,a,exact,delta,visible,crossed);
+      if(visit) visit(index,x,z,d,a,exact,delta,visible,crossed,band,prevBand,oldD);
     }
     function finish() {
       return {frame,panM:current.pan,previousM:previous.pan,snapped,

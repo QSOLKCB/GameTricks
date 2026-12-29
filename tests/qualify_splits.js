@@ -68,7 +68,10 @@ function trial(size,yaw,projected=false,median=false) {
   return {size,yaw,hard,blend,pass:passesSplit(hard,blend)};
 }
 
-if(import.meta.main) {
+if(import.meta.main && Bun.argv.includes('--boundaries')) {
+  const {boundaries}=await import('./split_boundaries.js');
+  console.log(boundaries(settings));
+} else if(import.meta.main) {
   const projected=Bun.argv.includes('--projected'),median=Bun.argv.includes('--median');
   if(projected && median) throw new Error('Select one comparison');
   const rows=[32,64,256].flatMap(n=>[15,45,90].map(yaw=>trial(n,yaw,projected,median)));
