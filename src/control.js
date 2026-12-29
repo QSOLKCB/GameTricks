@@ -5,14 +5,20 @@
   const {mass,g,radius:r,inertia,track,releaseValve,brakePressure,controlTicks}=corner;
 
   function tractionRun(p,assisted,dt=.001) {
+    if(typeof assisted!=='boolean' || ![p.dry,p.patch,p.throttle].every(Number.isFinite) ||
+       Math.min(p.dry,p.patch,p.throttle)<0 || !Number.isFinite(Math.max(p.dry,p.patch)*mass*g) ||
+       p.throttle>100 || (assisted && !(Number.isFinite(p.target) && p.target>=0 && p.target<=1)))
+      throw new RangeError('Invalid traction inputs');
     const interval=controlTicks(dt), demand=p.throttle/100, samples=[];
     let v=5,omega=v/r,x=0,angle=0,drive=0,cut=false,cuts=0,peak=0,spinTime=0;
     // Normalise by the faster surface for a bounded driving slip.
     const slip=()=>clamp(1-v/Math.max(v,r*omega));
-    const friction=t=>t>=1 && t<3 ? p.patch : p.dry;
-    const record=t=>samples.push({t,x,angle,speed:v,rim:r*omega,slip:slip(),drive,mu:friction(t)});
+    // Integer boundaries keep substeps on the same side of each transition
+    // as the command and displayed sample, even if 100*interval*dt rounds down.
+    const friction=i=>i>=100*interval && i<300*interval ? p.patch : p.dry;
+    const record=i=>samples.push({t:i/interval/100,x,angle,speed:v,rim:r*omega,slip:slip(),drive,mu:friction(i)});
     record(0);
-    for(let i=0;i<Math.round(4/dt);i++) {
+    for(let i=0;i<400*interval;i++) {
       const s=slip();
       peak=Math.max(peak,s);
       if(s>.3) spinTime+=dt;
@@ -22,7 +28,7 @@
       }
       drive=clamp(drive+dt*(cut?-12:3),0,demand);
       const torque=drive*1200;
-      const capacity=friction(i*dt)*mass*g*brakeCurve(s);
+      const capacity=friction(i)*mass*g*brakeCurve(s);
       const equalise=((r*omega-v)/dt+r*torque/inertia)/(1/mass+r*r/inertia);
       const force=Math.min(capacity,Math.max(0,equalise));
       const next=v+dt*force/mass;
@@ -30,7 +36,7 @@
       omega+=dt*(torque-r*force)/inertia;
       x+=dt*(v+next)/2;
       v=next;
-      if((i+1)%interval===0) record((i+1)*dt);
+      if((i+1)%interval===0) record(i+1);
     }
     return {samples,stats:{distanceM:x,speedKmh:v*3.6,peakSlip:peak,spinTimeS:spinTime,cuts,dt}};
   }
@@ -61,6 +67,9 @@
 
   function splitRun(p,abs,dt=.001) {
     if(p.turning) return GameTricks.turnRun(p,abs,dt);
+    corner.checkBrakes(p,abs,[p.left,p.right]);
+    if(![p.transfer,p.pair].every(v=>v===undefined || typeof v==='boolean'))
+      throw new RangeError('Invalid split-road mode');
     const interval=controlTicks(dt),duration=20,pedal=p.pedal/100,samples=[];
     let v=p.speed/3.6,x=0,moment=0,peakMoment=0,decel=0;
     const wheels=[p.left,p.right,p.left,p.right].map(mu=>({
