@@ -6,7 +6,7 @@ import {join} from 'node:path';
 export const ports={
   shadows:{
     files:['kernels','cascades','shadow-path'],
-    api:'snapIndex snapCentre splits cascadeIndex casterDepth rasterMap makeMap mapShadow shadowPose shadowPair scoreShadows compareShadows measureShadows edgeScore projectedBands'
+    api:'snapIndex snapCentre splits cascadeIndex casterDepth rasterMap makeMap mapShadow shadowPose shadowPair scoreShadows compareShadows measureShadows edgeScore projectedBands medianBands'
   },
   history:{
     files:['reuse'],
@@ -18,7 +18,7 @@ export const ports={
   },
   vehicle:{
     files:['kernels','vehicle','control','turn','valves','race-grip'],
-    api:'tyreGrip wheelLoads brakeRun tractionRun splitRun updateValves turnRun turnModel resultant advanceBody stepDrift firstPressureSplit valveRun crossingPhase case677 pressureImpulse raceGrip'
+    api:'tyreGrip wheelLoads brakeRun tractionRun splitRun updateValves turnRun turnModel resultant advanceBody stepDrift firstPressureSplit valveRun crossingPhase case677 pressureImpulse raceGrip midpointFront loadCases'
   }
 };
 

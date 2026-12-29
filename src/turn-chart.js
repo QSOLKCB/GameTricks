@@ -81,13 +81,15 @@
 
   let key,coarse,fine,pressureSplit,sourceTrace;
   function turnChart(p,compare) {
-    if(p.case677) p={...p,...GameTricks.case677};
+    const fixture=p.case677?GameTricks.case677:GameTricks.loadCases[p.loadCase];
+    if(fixture) p={...p,...fixture};
+    if(!p.transfer && p.midLoad) p={...p,midLoad:false};
     const frozen=p.impulse==='frozen' || p.impulse==='area';
     const analytic=p.impulse==='area' || p.impulse==='feedback';
-    const trial=frozen || analytic || p.case677 || (p.valves && p.valves!=='sampled');
-    const id=[p.speed,p.pedal,p.left,p.right,p.transfer,p.pair,p.valves,p.case677,p.impulse].join('/');
+    const trial=frozen || analytic || fixture || p.midLoad || (p.valves && p.valves!=='sampled');
+    const id=[p.speed,p.pedal,p.left,p.right,p.transfer,p.pair,p.valves,p.case677,p.impulse,p.loadCase,p.midLoad].join('/');
     if(key!==id) {
-      sourceTrace=frozen?GameTricks.valveRun(p,.001,p.valves).trace:undefined;
+      sourceTrace=frozen?GameTricks.valveRun({...p,midLoad:false},.001,p.valves).trace:undefined;
       const pair=dt=>[trial?GameTricks.valveRun(p,dt,p.valves,sourceTrace,analytic):turnRun(p,true,dt),
         turnRun(p,false,dt,undefined,analytic)];
       coarse=pair(.001);
@@ -118,7 +120,8 @@
     const differences=[0,1].map(i=>stepDrift(coarse[i].stats,fine[i].stats));
     return {paint:ctx=>ctx.drawImage(c.canvas,0,0),
       stats:{frame:p.frame,timeS:time,current:s,assisted:a,unassisted:b,model:turnModel,pressureSplit,
-        ...(p.case677?{fixture:GameTricks.case677}:{}),
+        ...(fixture?{fixture}:{}),
+        ...(fixture && !p.case677?{caseIndex:Number(p.loadCase.slice(1))}:{}),
         ...(trial?{valves:p.valves,trace:abs.trace}:{}),
         ...(frozen || analytic?{analytic,sourceTrace,extraTicks:abs.extraTicks}:{}),
         halfMinusFull:{assisted:differences[0],unassisted:differences[1]}},
@@ -128,7 +131,7 @@
   }
 
   function turnScores({assisted:a,unassisted:b,halfMinusFull:d,current:s,pressureSplit:gap,fixture,valves,
-    sourceTrace,extraTicks,analytic}) {
+    sourceTrace,extraTicks,analytic,caseIndex=677}) {
     const get=id=>document.getElementById(id);
     get('drive-live').textContent='ABS · '+s.t.toFixed(2)+' s · '+(s.speed*3.6).toFixed(1)+
       ' km/h · '+signed(degrees(s.headingRad))+'° · '+signed(s.y,2)+' m';
@@ -141,13 +144,16 @@
       for(const value of [name,format(s.distanceM),format(s.lateralM),format(degrees(s.headingRad)),format(s.peakMomentNm/1000)])
         row.insertCell().textContent=value;
     }
-    const preset=fixture?'Case 677 · '+fixture.speed.toFixed(3)+' km/h · '+fixture.pedal.toFixed(3)+
+    const preset=fixture?'Case '+caseIndex+' · '+fixture.speed.toFixed(3)+' km/h · '+fixture.pedal.toFixed(3)+
       '% pedal · μ '+fixture.left.toFixed(5)+' left / '+fixture.right.toFixed(5)+' right · independent, load transfer on. ':'';
     const timing=valves==='linear' || valves==='filteredLinear'?
       'The crossing phase is applied one tick later. ':'';
     const schedule=sourceTrace?'Frozen 1 ms log · '+sourceTrace.changes.length+' command changes · '+
       signed(extraTicks,0)+' ticks versus log. ':analytic?'Live feedback. ':'';
-    get('drive-note').textContent=preset+timing+schedule+'Δ = 0.5 ms minus 1 ms. Last column shows peak net moment. '+
+    const axle=j=>((s.wheels[j].loadN+s.wheels[j+1].loadN)/1000).toFixed(3);
+    const loads=a.maxLoadErrorN!==undefined || caseIndex!==677?
+      (a.maxLoadErrorN!==undefined?'Midpoint':'Lagged')+' · Front '+axle(0)+' kN · Rear '+axle(2)+' kN. ':'';
+    get('drive-note').textContent=preset+loads+timing+schedule+'Δ = 0.5 ms minus 1 ms. Last column shows peak net moment. '+
       (!d.assisted.sameOutcome || !d.unassisted.sameOutcome?'Step size changed which run stopped before 20 s. '
         :'Grip stays with each wheel through a spin. ')+
       'The car symbols are enlarged.';

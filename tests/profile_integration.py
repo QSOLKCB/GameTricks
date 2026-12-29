@@ -102,7 +102,8 @@ def compare(a, b):
             raise ValueError(f"Different {key}")
     # Older controls lack these opt-in fields. An enabled trial must still fail.
     defaults = {"stable": {"matched": False, "band": "fixed"},
-                "splitabs": {"valves": "sampled", "case677": False, "impulse": "live"}}
+                "splitabs": {"valves": "sampled", "case677": False, "impulse": "live",
+                             "midLoad": False, "loadCase": "manual"}}
     for x, y in zip(a["runs"], b["runs"], strict=True):
         x = {**x, "settings": {**defaults.get(x["id"], {}), **x["settings"]}}
         y = {**y, "settings": {**defaults.get(y["id"], {}), **y["settings"]}}
