@@ -2,7 +2,7 @@
 
 [Run the experiments](index.html) · [All 26 comparisons](README.md) · [Measured results](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
 
-**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. R001 through R003 have software evidence. R004 remains proposed. Keep the existing settings and results available so a change in the reference remains visible.
+**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. R001 through R004 now have software evidence. Physical hardware and destination measurements remain open. Keep the existing settings and results available so a change in the reference remains visible.
 
 ## First · Can a shadow stay still through a turn?
 
@@ -41,19 +41,25 @@ GAMETRICKS-R003 · Vehicle dynamics · [Implemented and tested in software](docs
 - [x] Mirror heading and lateral displacement without changing path length or peak moment. Equal grip and centred steering produced zero yaw.
 - [x] Report half-step drift, remaining speed at the 20 s cutoff and model limits. The default final heading moved by 0.375°. The largest difference in 1,000 continuous-input cases was 27.98°. Heading convergence remains unqualified.
 
-## Next · Reuse in an existing game
+## Fourth · Reuse in an existing game
 
-GAMETRICKS-R004 · Integration and qualification
+GAMETRICKS-R004 · Integration and qualification · [Implemented and qualified locally](docs/R004.md)
 
-For each successful change, add a minimal input and expected output beside the relevant [tests](tests/), then document the smallest callable function, units and failure case in the [porting notes](README.md#take-a-technique-into-a-game). Include the source revision and licence when sharing it. A consumer such as Outruin 3D should be able to try the calculation locally without importing this site's UI.
-
-Run the original comparisons and the new boundary cases with Bun. Check the exported settings from both the local HTML and the project path. Record browser, device, viewport, warm-up and sample count with timings. Keep results from a destination game separate from timings in this workshop.
+- [x] Supply runnable [examples](tests/ports/) and [porting notes](README.md#take-a-technique-into-a-game) for the refined calculations. Each exported module includes a source revision and licence and runs without the site's UI.
+- [x] Run the original and boundary cases with Bun. Compare downloaded replay settings across offline HTML and the local Pages project path at desktop and touch widths.
+- [x] Measure matching comparison frames with the browser, device, viewport, warm-up and sample count recorded. The measurements are specific to GameTricks.
+- [ ] Qualify in a destination game on physical hardware. In a separate consumer checkout, replay one exported fixture and a representative scene. Require agreement with the fixture, record scene-specific failure cases and publish separate median, p95, worst and memory results.
 
 ### Follow-up experiments from the audit
 
-- In Lab 22, cache the shared floor projection and exact mask for both grids. Require identical score fields and image bytes on all 64 turn frames at 32² and 256². Compare median and p95 with the same readback settings and include extra memory.
+- [x] Lab 22 shares each projected receiver and its exact shadow across both grids. All 64 turn frames at 32² and 256² matched the baseline scores and image digests. See the [cost and memory accounting](docs/R004.md#performance).
 - [x] Labs 21, 25 and 26 reject steps that cannot divide the 10 ms control period. R003 retains the original 1 ms and 0.5 ms controls.
-- In Lab 26, compare the sampled ABS controller with a filtered slip signal on the same 1,000 seeds and the two worst heading cases. Require lower maximum heading drift at 1, 0.5 and 0.25 ms without increasing p95 stopping distance or changing which runs finish. Retain the original valve trace.
-- In Lab 22, vary the overlap width while keeping both atlas footprints fixed. Compare split change, whole-path shimmer and edge F1 to the hard split on the same texels. Require a lower peak split change without increased mean shimmer or reduced F1 before adopting a default.
-- In Lab 24, hold the room boundary, camera and rays fixed and double the probe's angular resolution. Require zero wrong-room fills and lower total lost plus excess orange energy than zero fill with and without the partition. Report probe bytes separately.
-- In Lab 19, compare the whole-window reset with rejection based on projected surface identity after a partial camera jump. Require equal or lower residual error in the first eight frames and no increase in error against the dense mask on continuous flight.
+- [x] Lab 26 rejected half-weight slip filtering on the 1,000 seeds and two sensitive cases. Maximum heading drift rose, p95 stopping distance increased and one completion changed. Keep the original valves.
+- [x] Lab 22 tried 0–60 cm blend widths on the same atlas. Only 15 cm lowered the peak split change without increasing mean shimmer or reducing edge F1 on this turn.
+- [x] Lab 24 rejected the 48 × 24 probe. It used 4,608 bytes and avoided wrong-room fills, yet lost plus excess orange energy still exceeded zero fill with the partition.
+- [x] Lab 19 rejected the projected strip identity trial after a 12 px jump. It retained old history and increased continuous-flight error against the dense mask.
+
+### Next qualification experiments
+
+- Repeat the 15 cm Lab 22 comparison at 32², 64² and 256² with turns of 15°, 45° and 90°. Before changing the default require lower peak split change, no higher mean shimmer and no lower edge F1 in every pair on the same footprints.
+- Replay Lab 26 case 677 from seed 26003 with exactly logged valve times, then interpolate threshold crossings. Require lower worst heading drift across the full set, the same controller period and completion counts, and no increase in p95 stopping distance.
