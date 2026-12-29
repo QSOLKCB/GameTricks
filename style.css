@@ -240,3 +240,24 @@ dialog code { display:block; white-space:pre-wrap; color:var(--mint); background
   #inspection p { font-size:12px }
   #viewer.inspect + aside .switch { min-height:36px }
 }
+
+#viewer.lighting:not(.big) { grid-template-rows:1fr auto; background:#101216 }
+#viewer.big #lighting { display:none }
+#lighting { width:100%; min-width:0; padding:14px 18px 16px; background:var(--pane); border-top:1px solid var(--line) }
+.study-head,#study-axis,#study-values { display:flex; flex-wrap:wrap; align-items:center; gap:6px 20px; font-size:14px }
+.study-head,#study-axis { justify-content:space-between }
+#jump-cut { padding:0 12px; min-height:36px; color:var(--mint); border:1px solid #454c52 }
+#study-plot { margin-top:8px; position:relative; border-radius:6px; background:#101215 }
+#study-plot canvas { display:block; width:100%; height:clamp(65px,7vw,108px) }
+#study-cursor { position:absolute; inset:0; width:100%; height:100%; opacity:0; touch-action:none; cursor:ew-resize }
+#study-plot:focus-within { outline:2px solid var(--mint) }
+#study-axis,#study-note { font-size:13px; line-height:1.45; color:#bec5ce; margin-top:5px }
+#study-values { margin-top:10px; font:14px var(--mono) }
+@media(min-width:921px) {
+  #viewer.lighting + aside .field:has(select) { flex-flow:row; align-items:center; justify-content:space-between }
+  #viewer.lighting + aside select { width:56%; font-size:13px }
+}
+@media(max-width:650px) {
+  #lighting { padding:10px }
+  #study-axis,#study-note,#study-values { font-size:12px; gap:5px 12px }
+}

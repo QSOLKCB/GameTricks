@@ -118,7 +118,13 @@
       // Reuse the range display for animation without dispatching an input event.
       if (lab.frames && f.key==='frame') showFrame=display;
       input.oninput = () => {
+        const startCut=lab.id==='reuse' && f.key==='camera' && params.camera==='loop';
         params[f.key] = toggle ? input.checked : f.options ? input.value : input.valueAsNumber;
+        if(startCut) {
+          get('param-frame').value=params.frame=40;
+          showFrame();
+        }
+        if(lab.id==='contact' && f.key==='view' && params.view==='truth') compare=true;
         if(lab.id==='stable') {
           if(!['frame','mask','errors','lines'].includes(f.key)) get('peaks').hidden=true;
           if(input.checked && (f.key==='mask' || f.key==='errors')) {
@@ -138,6 +144,10 @@
     syncFields();
   }
   function syncFields() {
+    if(lab.id==='reuse') get('param-residual').disabled=params.camera==='loop';
+    if(lab.id==='ssgi') {
+      for(const key of ['probe','wall','leaks']) get('param-'+key).disabled=params.panel!=='orange';
+    }
     if(lab.id==='stable') {
       get('param-travel').disabled=params.path==='still';
       get('param-yaw').disabled=params.path!=='turn';
@@ -244,15 +254,22 @@
     if(lab.id==='grip') updateAddress();
   };
 
+  function comparisonLabels() {
+    if(lab.id==='ssgi' && params.panel==='orange')
+      return ['Zero on miss',params.probe==='local'?'Local probe':'Open probe'];
+    if(lab.id==='contact' && params.view==='truth') return ['Geometry','Screen trace'];
+    return lab.compare;
+  }
   function viewerControls() {
     const split = compare && !lab.overlay;
     get('divider').hidden = !split;
     get('divider').style.setProperty('--cut',get('wipe').value+'%');
     get('before').hidden = get('after').hidden = !split;
-    get('before').textContent = lab.compare[0];
-    get('after').textContent = lab.compare[1];
+    const labels=comparisonLabels();
+    get('before').textContent = labels[0];
+    get('after').textContent = labels[1];
     get('compare').setAttribute('aria-pressed',compare);
-    get('compare').title = lab.compare.join(' vs ');
+    get('compare').title = labels.join(' vs ');
     get('motion').setAttribute('aria-label',paused ? 'Play':'Pause');
     get('motion').querySelector('use').setAttribute('href',paused ? '#play':'#pause');
     get('metrics').setAttribute('aria-live',lab.frames && !paused?'off':'polite');
@@ -278,6 +295,7 @@
     const render = scenes[lab.id];
     current = render(params, compare && lab.overlay);
     other = compare && !lab.overlay ? (current.reference || render(params,true)) : null;
+    GameTricks.lightingUI(lab.id,params,current.stats);
     const values = current.metrics;
     get('metrics').replaceChildren();
     for(let i=0;i<values.length;i+=2) {
@@ -357,7 +375,7 @@
     if (dirty) rebuild();
     const report = {
       schema:'GameTricks/1',lab:lab.id,settings:params,replay:location.hash||'#alpine',
-      reference:compare ? lab.compare[0] : null, measured:current.stats,
+      reference:compare ? comparisonLabels()[0] : null, measured:current.stats,
       ...(other ? {referenceMeasurements:other.stats} : {}),
       ...(timing ? {benchmark:timing} : {}),
       scope:lab.limits
