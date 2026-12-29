@@ -12,6 +12,7 @@ const failures={
     ()=>k.resolveShadow([{samples:[0],cx:.1}],1,true,false),
     ()=>k.resolveShadow([{samples:[1,0]},{samples:[1]}],1,false,false)],
   lighting:k=>[()=>k.thicknessSweep([Infinity],[]),()=>k.thicknessSweep([NaN],[1]),
+    ()=>k.bakePanel(Infinity,1),()=>k.bakePanel(0,24),
     ()=>k.lookupProbe('unknown',false,0,0,0,0,1,0,1)],
   vehicle:k=>[()=>k.turnRun({},true),()=>k.splitRun({},true,.003),
     ()=>k.stepDrift({dt:.001},{dt:.001})]

@@ -3,14 +3,16 @@
 (() => {
   'use strict';
   const {blocksRay}=GameTricks;
-  const orange=[6,.32,.04],columns=24,rows=12;
+  const orange=[6,.32,.04];
   const divider=-2.22;
 
   // Capture the isolated orange source from (-2.55, 1.6, .28). Equal-area
   // bins in azimuth and vertical direction. Store distance, zero for dark.
   // The emissive colour is constant. Neither screen depth nor the reference
   // intersection test participates in this deliberately sparse capture.
-  function bakePanel() {
+  function bakePanel(columns=24,rows=12) {
+    if(!Number.isInteger(columns) || !Number.isInteger(rows) ||
+       columns<1 || rows<1 || columns*rows>1048576) throw new RangeError('Invalid probe dimensions');
     const map=new Float32Array(columns*rows);
     for(let j=0;j<rows;j++) for(let i=0;i<columns;i++) {
       const y=2*(j+.5)/rows-1,r=Math.sqrt(1-y*y),a=2*Math.PI*(i+.5)/columns;
@@ -19,14 +21,14 @@
       const distance=-.56/x;
       if(Math.abs(distance*y)<1.16 && Math.abs(distance*z)<2.35) map[j*columns+i]=distance;
     }
-    return map;
+    return {map,columns,rows};
   }
   const capture=bakePanel();
-  function probeRange(x,y,z) {
+  function probeRange(x,y,z,{map,columns,rows}=capture) {
     const u=Math.atan2(z,x)/(2*Math.PI);
     const col=Math.floor((u-Math.floor(u))*columns)%columns;
     const row=Math.max(0,Math.min(rows-1,Math.floor((y+1)*rows/2)));
-    return capture[row*columns+col];
+    return map[row*columns+col];
   }
   // Authored room membership is an effect input. The full, unbounded mode
   // is an intentional failure control. Never query geometry to fix a miss.
@@ -37,10 +39,10 @@
 
   // Reproject onto the proxy room boundary before indexing the local
   // capture. This approximate plane is independent of source geometry.
-  function lookupProbe(mode,wall,x,y,z,dx,dy,dz,reach) {
+  function lookupProbe(mode,wall,x,y,z,dx,dy,dz,reach,table=capture) {
     if(!insideProbe(mode,wall,x)) return null;
     if(mode==='open') {
-      const distance=probeRange(dx,dy,dz);
+      const distance=probeRange(dx,dy,dz,table);
       return distance>0 && distance<=reach;
     }
     if(dx>=0) return null;
@@ -48,7 +50,7 @@
     if(t<=0 || t>reach) return null;
     const a=-3.2+2.55,b=y+t*dy-1.6,c=z+t*dz-.28;
     const length=Math.sqrt(a*a+b*b+c*c);
-    return probeRange(a/length,b/length,c/length)>0;
+    return probeRange(a/length,b/length,c/length,table)>0;
   }
 
   // Independent finite-segment score. A ray either misses the emitter
@@ -67,7 +69,7 @@
     return 'visible';
   }
 
-  function panelPass(scene,p,count) {
+  function panelPass(scene,p,count,table=capture) {
     const {g,albedo}=scene,n=g.id.length;
     const fill=Array.from({length:3},()=>new Float32Array(n));
     const lost=new Float32Array(n),leak=new Float32Array(n),zeroLoss=new Float32Array(n);
@@ -81,7 +83,7 @@
       const dz=u*right[2]+v*down[2]+w*forward[2];
       let added=false;
       if(miss) {
-        const hit=lookupProbe(p.probe,!!g.wall,x,y,z,dx,dy,dz,p.reach);
+        const hit=lookupProbe(p.probe,!!g.wall,x,y,z,dx,dy,dz,p.reach,table);
         if(hit!==null) stats.lookups++;
         if(hit) {
           added=true;
@@ -113,5 +115,5 @@
     return {visit,fill,lost,leak,zeroLoss,stats};
   }
 
-  Object.assign(GameTricks,{panelPass,probeRange,insideProbe,lookupProbe,orangeRay,panelDivider:divider});
+  Object.assign(GameTricks,{panelPass,bakePanel,probeRange,insideProbe,lookupProbe,orangeRay,panelDivider:divider});
 })();

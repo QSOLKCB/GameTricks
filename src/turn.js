@@ -72,7 +72,7 @@
     return {...f,bodyFx:f.fx,fx:c*f.fx-d*f.fy,fy:d*f.fx+c*f.fy};
   }
 
-  function turnRun(p,abs,dt=.001) {
+  function turnRun(p,abs,dt=.001,controller=updateValves) {
     const interval=controlTicks(dt);
     if(interval<10 || ![p.speed,p.pedal,p.left,p.right].every(Number.isFinite) ||
        p.speed<0 || p.speed>130 || p.pedal<0 || p.pedal>100 ||
@@ -103,7 +103,7 @@
     const steps=model.cutoffS/model.controllerS*interval;
     for(let i=0;i<steps && !stopped;i++) {
       const loads=wheelLoads(p.transfer?-(force.bodyFx??0)/(M*g):0,0);
-      if(abs && i%interval===0) updateValves(wheels,slip,s.speed,p.pair);
+      if(abs && i%interval===0) controller(wheels,slip,s.speed,p.pair);
       for(let j=0;j<4;j++) {
         const w=wheels[j];
         if(slip(w)>=.99) w.lock+=dt;

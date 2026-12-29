@@ -14,11 +14,11 @@ export const ports={
   },
   lighting:{
     files:['kernels','studio','screen','panel'],
-    api:'studio depthHit thicknessSweep blocksRay contactStudy roverScene lightWell gather lookupProbe orangeRay'
+    api:'studio depthHit thicknessSweep blocksRay contactStudy roverScene lightWell gather bakePanel lookupProbe orangeRay'
   },
   vehicle:{
     files:['kernels','vehicle','control','turn'],
-    api:'tyreGrip wheelLoads brakeRun tractionRun splitRun turnRun turnModel resultant advanceBody stepDrift firstPressureSplit'
+    api:'tyreGrip wheelLoads brakeRun tractionRun splitRun updateValves turnRun turnModel resultant advanceBody stepDrift firstPressureSplit'
   }
 };
 

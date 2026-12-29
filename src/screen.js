@@ -204,7 +204,7 @@
     const sign=z>=0?1:-1, a=-1/(sign+z), b=x*y*a;
     return [1+sign*x*x*a,sign*b,-sign*x,b,sign+y*y*a,-y];
   }
-  function gather(scene,p,count) {
+  function gather(scene,p,count,table) {
     if(!Number.isInteger(count) || count<1 || count>32 || !Number.isFinite(p.reach) || p.reach<0 ||
        !Number.isFinite(p.crop) || p.crop<0 || p.crop>45) throw new RangeError('Invalid gather settings');
     const {g,normal,light,albedo}=scene,n=g.width*g.height;
@@ -215,7 +215,7 @@
       return [r*Math.cos(angle),r*Math.sin(angle),Math.sqrt(1-r*r)];
     });
     const rng=random(24);
-    const panel=p.panel==='orange'?GameTricks.panelPass(scene,p,count):null;
+    const panel=p.panel==='orange'?GameTricks.panelPass(scene,p,count,table):null;
     let hits=0,rays=0,croppedHits=0;
     for(let i=0;i<n && p.reach>0;i++) {
       const j=i*3, x=i%g.width, phase=rng()*2*Math.PI;
