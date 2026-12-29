@@ -37,7 +37,7 @@
     label(c,'RIGHT',17,338,muted,17);
     function track(run,col,dashed) {
       const paths=run.samples;
-      const i=time>=run.stats.durationS?paths.length-1:Math.floor(time*100);
+      const i=charts.sampleIndex(run,time);
       const s=paths[i],last=paths.at(-1);
       const coords=paths.flatMap(t=>[x(t),y(t)]);
       c.setLineDash(dashed?[10,7]:[]);

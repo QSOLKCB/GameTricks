@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { labs, sources, scenes, surface, W, H, benchmark } = GameTricks;
+  const { labs, sources, scenes, surface, W, H, benchmark, defaults, readReplay, replayHash } = GameTricks;
   const get = id => document.getElementById(id);
   const scene = get('scene').getContext('2d');
   const dialog = document.querySelector('dialog');
@@ -10,35 +10,16 @@
     if (text !== undefined) el.textContent = text;
     return el;
   };
-  const defaults = def => Object.fromEntries(def.fields.map(f=>[f.key,f.value]));
   const pad = n => String(n).padStart(2,'0');
   const stamp = secs => Math.floor(secs/60)+':'+pad(secs%60);
   let lab, params, current, other, index, compare, paused, clock, last;
   let showFrame, nextTick = 0, dirty = false, frame = 0, timing = null, revision = 0;
 
   function configure() {
-    const [id, query] = location.hash.slice(1).split('?');
-    index = Math.max(0, labs.findIndex(l=>l.id===id));
-    lab = labs[index];
-    params = defaults(lab);
-    const args = new URLSearchParams(id===lab.id ? query : '');
-    for (const f of lab.fields) {
-      if (!args.has(f.key)) continue;
-      const v = args.get(f.key);
-      if (f.options) {
-        if (Object.hasOwn(f.options,v)) params[f.key] = v;
-      } else if (typeof f.value === 'boolean') {
-        params[f.key] = v === 'true';
-      } else {
-        const value = Number(v);
-        if (value >= f.min && value <= f.max) {
-          const rounded = Math.round((value-f.min)/f.step)*f.step+f.min;
-          params[f.key] = +rounded.toFixed(6);
-        }
-      }
-    }
-    compare = args.get('compare') === 'true';
-    get('wipe').value = args.get('cut') || lab.cut || 50;
+    const state=readReplay(location.hash);
+    ({lab,params,compare}=state);
+    index=labs.indexOf(lab);
+    get('wipe').value=state.cut;
     clock = lab.id==='rig' ? .82 : 0;
     paused = reduced.matches || Boolean(lab.frames);
     last = undefined;
@@ -48,7 +29,6 @@
     get('inspection').hidden=lab.id!=='stable';
     get('track').replaceChildren();
     get('peaks').hidden=true;
-    if(lab.id==='stable' && params.mask) params.errors=false;
     document.title = lab.title+' · GameTricks';
     get('number').textContent = 'Lab '+pad(index+1);
     for (const key of ['category','title','description']) get(key).textContent = lab[key];
@@ -70,14 +50,9 @@
     invalidate();
   }
 
+  const replay=()=>replayHash(lab,params,compare,get('wipe').value);
   function updateAddress() {
-    const args = new URLSearchParams();
-    for(const f of lab.fields) if (params[f.key]!==f.value) args.set(f.key,params[f.key]);
-    if (compare) {
-      args.set('compare','true');
-      if (!lab.overlay) args.set('cut',get('wipe').value);
-    }
-    history.replaceState(null,'','#'+lab.id+(args.size ? '?'+args : ''));
+    history.replaceState(null,'',replay());
   }
 
   const displays = new Map();
@@ -411,7 +386,7 @@
     if(lab.frames) { paused=true; viewerControls(); updateAddress(); }
     if (dirty) rebuild();
     const report = {
-      schema:'GameTricks/1',lab:lab.id,settings:{...params,...current.stats.fixture},replay:location.hash||'#alpine',
+      schema:'GameTricks/1',lab:lab.id,settings:{...params,...current.stats.fixture},replay:replay(),
       reference:compare ? comparisonLabels()[0] : null, measured:current.stats,
       ...(other ? {referenceMeasurements:other.stats} : {}),
       ...(timing ? {benchmark:timing} : {}),
@@ -566,7 +541,7 @@
     get('cards').append(card);
     previews.push(()=>{
       const ctx=surface();
-      const preview=def===lab && !compare && def.fields.every(f=>params[f.key]===f.value)
+      const preview=!dirty && def===lab && !compare && def.fields.every(f=>params[f.key]===f.value)
         ? current : scenes[def.id](defaults(def), false, true);
       preview.paint(ctx,.82);
       thumb.drawImage(ctx.canvas,0,0,360,210);

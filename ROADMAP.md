@@ -90,9 +90,13 @@ GAMETRICKS-R004 · Integration and qualification · [Implemented and qualified l
 - [x] Lab 26 · All 18 live schedules in cases 881, 264 and 293 reproduced every sample. The 12 single-wheel interventions preserved the prefix and reversed exactly. The mixed control still fails the second drift and stopping-distance checks. Retain lagged loads and the sampled controller.
 - [x] Destination · The pinned Flag Run driver and port matched on all 45 feedback and 45 fixed-input scenarios, including impacts and penalties. A disturbed feedback drive also reproduced a missed gate. Keep the lateral adapter separate. No game adoption or speedup follows from these tests.
 
-### Next · GAMETRICKS-R006 · The Gauntlet
+<a id="next--gametricks-r006--the-gauntlet"></a>
 
-After R005 merges, audit the merged candidate for v1.0.0. Cover all 26 labs, at least 1,000 additional seeded replay cases, offline and Pages behaviour, clean portable exports, the pinned consumer and paired performance. Require reproducible references and no unresolved material correctness, replay, data-loss or regression failures before recommending release.
+### GAMETRICKS-R006 · The Gauntlet
+
+[Candidate audit](docs/R006.md) · Completed locally on merged R005. Fixed replay normalisation and export state, a one-tick chart error, grip transition timing and invalid numerical inputs. All 26 labs replayed 43 exports each, including 1,040 additional seeded cases. The offline and local Pages paths, four committed exports and pinned consumer controls reproduced. See the report for paired timings and limits on browser, hardware and bulk-download coverage.
+
+**Next decision** · Trent reviews the [draft v1.0.0 notes](RELEASE_NOTES-v1.0.0.md) and the latest PR checks. Require reproducible references and no unresolved material correctness, replay, data-loss or regression failures before release. The audit makes no change to the adopted models, deployment or release status.
 
 ### Deferred research
 

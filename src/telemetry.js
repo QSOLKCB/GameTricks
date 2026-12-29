@@ -112,7 +112,7 @@
     const a=active.stats,b=pedal.stats,c=field();
     const duration=Math.max(a.durationS,b.durationS);
     const t=duration*(p.frame/100);
-    const s=t>=a.durationS?active.samples.at(-1):active.samples[Math.floor(t*100)];
+    const s=active.samples[charts.sampleIndex(active,t)];
     splitRoad(c,s,p);
     for(let j=0;j<4;j++) {
       const x=j%2?795:57,y=j<2?85:245,w=s.wheels[j];

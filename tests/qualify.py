@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import shutil
+import argparse
 from tempfile import TemporaryDirectory
 from threading import Thread
 
@@ -24,7 +25,7 @@ def compare(local, served):
         print(f"{width}px · matched {len(local[width])} exports across all {len(browser.LABS)} labs")
 
 
-def main():
+def main(reverse=False):
     # Serve only the static site. No checkout metadata or unrelated files.
     root = Path(__file__).resolve().parents[1]
     with TemporaryDirectory() as temp:
@@ -32,12 +33,12 @@ def main():
         shutil.copytree(root / "src", site / "src")
         for name in ("index.html", "mark.svg", "style.css", "LICENSE"):
             shutil.copyfile(root / name, site / name)
-        local = browser.run(browser.LOCAL, False)
+        local = browser.run(browser.LOCAL, reverse)
         with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=temp)) as server:
             worker = Thread(target=server.serve_forever, daemon=True)
             worker.start()
             try:
-                served = browser.run(f"http://127.0.0.1:{server.server_port}/GameTricks/", True)
+                served = browser.run(f"http://127.0.0.1:{server.server_port}/GameTricks/", not reverse)
             finally:
                 server.shutdown()
                 worker.join()
@@ -45,4 +46,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reverse", action="store_true", help="Disable WebGL on disk and allow it on HTTP")
+    main(parser.parse_args().reverse)

@@ -5,6 +5,14 @@
   const lime='#c0fa72', amber='#ffb44e',cyan='#63e3f5',coral='#ff8267',text='#dae8ee',muted='#a1b3c6';
   function line(c,points,col,width=2) { poly(c,null,points,col,width); }
 
+  // A timeline may land a few ulps below an exact 100 Hz boundary.
+  // Rest can also occur between ticks, so prefer the actual terminal sample.
+  function sampleIndex(run,seconds) {
+    if(seconds>=run.stats.durationS) return run.samples.length-1;
+    const tick=seconds*100;
+    return Math.floor(tick+4*Number.EPSILON*tick);
+  }
+
   function racer(c,x,y,scale,angle,accent,light) {
     c.save(); c.translate(x,y); c.rotate(angle); c.scale(scale,scale);
     const ink='#080e1c',glass='#18334b';
@@ -133,7 +141,7 @@
     const a=assisted.stats,b=manual.stats,c=field();
     const seconds=Math.max(a.durationS,b.durationS),time=seconds*p.frame/100;
     const range=Math.ceil(Math.max(a.distanceM,b.distanceM)/10)*10;
-    const read=run=>time>=run.stats.durationS ? run.samples.at(-1) : run.samples[Math.floor(time*100)];
+    const read=run=>run.samples[sampleIndex(run,time)];
     const instant=read(assisted);
     c.fillStyle='#354451'; c.fillRect(0,76,1200,234);
     for(let i=0;i<2;i++) {
@@ -186,6 +194,6 @@
       metrics:[a.stopped?'ABS stop':'ABS at 20 s',distance(a),b.stopped?'Pedal stop':'Pedal at 20 s',distance(b)],
       note:'Wheel lock · ABS '+a.lockTimeS.toFixed(2)+' s / Pedal '+b.lockTimeS.toFixed(2)+' s'};
   }
-  GameTricks.charts={racer,field,grid,plot,chartX,chartY,line,left,right,top,bottom};
+  GameTricks.charts={racer,field,grid,plot,chartX,chartY,line,left,right,top,bottom,sampleIndex};
   Object.assign(GameTricks.scenes,{loads,abs});
 })();

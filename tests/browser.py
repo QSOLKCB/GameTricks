@@ -427,11 +427,60 @@ def exercise_vehicle(page, width):
     print(f"{width}px · mirrored braking, step drift, cutoff and repeated turn replay OK")
 
 
+def exercise_replays(page):
+    def export():
+        return json.loads(download(page, "#export"))
+
+    page.goto(URL+"#grip?load=&load=1&mu=0x1&lateral=-0&longitudinal=0")
+    settle(page)
+    grip = export()
+    assert grip["settings"] == dict(load=4, mu=.9, longitudinal=0, lateral=0)
+    assert grip["replay"] == "#grip?longitudinal=0&lateral=0"
+    # The collection anchor keeps the active experiment on screen.
+    page.goto(URL+"#collection")
+    settle(page)
+    assert export() == grip
+    page.goto(URL+"#splitabs?frame=41&pedal=0&transfer=bad&frame=8")
+    settle(page)
+    coast = export()
+    assert coast["measured"]["current"]["t"] == 8.2 and coast["settings"]["transfer"]
+    page.goto(URL+"#viewmodel?isolate=1&cut=NaN&compare=true")
+    settle(page)
+    camera = export()
+    assert camera["settings"]["isolate"] and camera["replay"] == "#viewmodel?compare=true&cut=76"
+    page.go_back()
+    settle(page)
+    assert export() == coast
+    page.go_forward()
+    settle(page)
+    assert export() == camera
+    page.goto(URL+"#traction?target=.145&frame=20")
+    settle(page)
+    patch = export()
+    assert patch["settings"]["target"] == .15 and patch["measured"]["current"]["mu"] == .3
+    # Invalidate asynchronous work and export before the next animation frame.
+    page.goto(URL+"#stable?frame=41&path=turn&blend=true&matched=true&band=far")
+    settle(page)
+    with page.expect_download() as event:
+        page.evaluate("""() => {
+          const click = id => document.getElementById(id).click();
+          click('scan');
+          for(let i=0;i<4;i++) click('next');
+          click('export');
+        }""")
+    quick = json.loads(event.value.path().read_text())
+    settle(page)
+    assert quick["lab"] == "splitabs" and quick == export()
+    assert page.locator("#peaks").is_hidden() and page.locator("#scan").is_enabled()
+
+
 def exercise(browser, width):
     page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce",
                             has_touch=width == 375, offline=URL.startswith("file:"))
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("requestfailed", lambda req: errors.append((req.url, req.failure)))
     page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
     page.on("request", lambda req: errors.append(req.url) if not req.url.startswith(URL.rsplit("/", 1)[0]+"/") else None)
     page.goto(URL)
@@ -662,6 +711,7 @@ def exercise(browser, width):
     exercise_turn(page, width)
     exercise_lighting(page, width)
     exercise_vehicle(page, width)
+    exercise_replays(page)
     assert not errors, errors
     print(f"{width}px · {len(LABS)} labs, controls, notes, comparisons, replay, PNG and JSON OK")
     page.close()

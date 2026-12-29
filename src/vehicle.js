@@ -8,6 +8,7 @@
 
   // Order FL, FR, RL, RR. Positive turn is right, loading the left tyres.
   function wheelLoads(brake,turn) {
+    if(!Number.isFinite(brake) || !Number.isFinite(turn)) throw new RangeError('Invalid acceleration');
     const weight=4*staticLoad;
     const front=weight*clamp(.5+brake*height/wheelbase);
     const lateral=weight*turn*height/(2*track);
@@ -57,7 +58,16 @@
       throw new RangeError('Expected 1 to 1000 equal steps per 10 ms');
     return n;
   }
+  function checkBrakes(p,abs,friction) {
+    if(typeof abs!=='boolean' || !Number.isFinite(p.speed) || !Number.isFinite(p.speed*20) || p.speed<0 ||
+       !Number.isFinite(p.pedal) || p.pedal<0 || p.pedal>100 ||
+       friction.some(mu=>!Number.isFinite(mu) || mu<0 || !Number.isFinite(mu*4*mass*g)))
+      throw new RangeError('Invalid braking inputs');
+  }
   function brakeRun(p,abs,dt=.001) {
+    checkBrakes(p,abs,[p.mu]);
+    if(abs && !(Number.isFinite(p.target) && p.target>=0 && p.target<=1))
+      throw new RangeError('Invalid slip target');
     const pedal=p.pedal/100;
     const peak=p.mu*mass*g;
     const interval=controlTicks(dt), duration=20;
@@ -95,6 +105,6 @@
       releases,peakSlip,finalSpeed:speed,dt};
     return {samples,stats};
   }
-  GameTricks.corner={mass,g,radius,inertia,track,wheelbase,height,releaseValve,pressureRate,brakePressure,controlTicks};
+  GameTricks.corner={mass,g,radius,inertia,track,wheelbase,height,releaseValve,pressureRate,brakePressure,controlTicks,checkBrakes};
   Object.assign(GameTricks,{wheelLoads,loadRun,brakeCurve,brakeRun});
 })();

@@ -107,6 +107,19 @@ test('C99 and JS produce the same 24,582 float32 outputs', () => {
     }
     expect(native.length).toBe(24582);
     expect(native).toEqual(new Float32Array(js));
+    const edges=Bun.spawnSync([exe,'--edges']);
+    expect(edges.exitCode).toBe(0);
+    const expected=[];
+    for(const method of ['classic','lomont']) for(let steps=0;steps<=2;steps++) {
+      for(let e=-126;e<=127;e++) {
+        for(const x of [2**e,2**e*(2-2**-23)]) {
+          const y=estimate(x,method,steps);
+          expect(Number.isFinite(y) && y>0).toBe(true);
+          expected.push(y);
+        }
+      }
+    }
+    expect(new Float32Array(Uint8Array.from(edges.stdout).buffer)).toEqual(new Float32Array(expected));
   } finally {
     rmSync(dir,{recursive:true,force:true});
   }

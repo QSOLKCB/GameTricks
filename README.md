@@ -39,6 +39,8 @@ Can you spot the moment a mountain loses three quarters of its triangles? Does a
 
 Each lab includes **How it works**, a reference mode, the limits of the experiment and a starting point for porting it. **Export result** saves a local JSON record with settings, measurements and a replay fragment. Paste the fragment after the site URL or the local HTML filename to restore the settings. Labs 10, 19–22, 25 and 26 pause on export and record the selected frame. Timings and free-running animation phases can change on replay.
 
+Replay links use the first value of each key. Use decimal numbers within the slider range, exact option names and `true` or `false` for switches. Empty and invalid values restore the field default. Numbers snap to the nearest tick with ties going up. Export saves the active experiment even after opening **All labs**. See the [replay checks and coverage by lab](docs/R006.md#coverage-by-lab).
+
 ### Inspect the turn
 
 In Lab 22 choose **Hold, pan, turn & return**, enable **Compare** and select **Scan path**. The scan stops at the worst snapped split crossing when one exists. Drag the divider across the left-hand pillars. **Highlight changes** marks changes at a split in green. **Show spatial errors** reveals missing and excess shadow even at a standstill. Export the selected frame and append the JSON `replay` value to the local HTML filename to restore it.
@@ -125,7 +127,9 @@ The [median and pitch controls](docs/QUALIFICATION-3.md) include the original 15
 
 Run `uv run --no-project --with playwright==1.62.0 python -B tests/qualify.py` after the [optional Chromium setup](docs/RESULTS.md#reproduce). It runs both browser suites and compares the downloaded settings and replay links across file and HTTP. See [R004 reproduction](docs/R004.md#reproduce) for the performance and boundary checks.
 
-From the repository root, run `bun test` with Bun 1.3.6 and a C99 compiler named `cc`. The suite compiles its C test into a temporary directory. No package install is needed. The optional [browser checks](tests/browser.py) exercise the offline page or the same files under a subdirectory. See the [software-rendering command](docs/RESULTS.md#reproduce-the-software-path) and [measurements for Labs 22–26](docs/RESULTS.md#screen-lighting-and-wheel-control).
+From the repository root, run `bun test` with Bun and a C99 compiler named `cc`. CI pins Bun 1.3.6. Local R006 checks used 1.4.5. The suite compiles its C test into a temporary directory. No package install is needed. The optional [browser checks](tests/browser.py) exercise the offline page or the same files under a subdirectory. See the [software-rendering command](docs/RESULTS.md#reproduce-the-software-path) and [measurements for Labs 22–26](docs/RESULTS.md#screen-lighting-and-wheel-control).
+
+For the candidate audit, [repeat the seeded sweep in two fresh processes](docs/R006.md#reproduce). The [draft v1.0.0 notes](RELEASE_NOTES-v1.0.0.md) summarise the supported workflows and remaining limits.
 
 ## Add a lab
 

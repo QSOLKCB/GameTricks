@@ -13,11 +13,16 @@
 
   // Shared kN friction circle for the grip and load experiments.
   function tyreGrip({longitudinal,lateral,load,mu}) {
+    if(!Number.isFinite(load) || !Number.isFinite(mu) || load<0 || mu<0)
+      throw new RangeError('Expected nonnegative load and friction');
     return limitGrip(longitudinal,lateral,mu*load);
   }
   // Either forces or accelerations, with the same units for both axes and the limit.
   function limitGrip(longitudinal,lateral,limit) {
     const request=Math.hypot(longitudinal,lateral);
+    if(!Number.isFinite(longitudinal) || !Number.isFinite(lateral) ||
+       !Number.isFinite(request) || !Number.isFinite(limit) || limit<0)
+      throw new RangeError('Expected finite demand and a nonnegative limit');
     const scale=request>limit ? limit/request : 1;
     // Independent clamps model a common mistake when combining two axes.
     const boxX=clamp(longitudinal,-limit,limit), boxY=clamp(lateral,-limit,limit);
@@ -52,17 +57,22 @@
 
   // Integrate one corner with a prescribed road height. Positive y is up.
   function suspension({ rate, damping, bump }, dt = 1 / 240) {
+    const steps=Math.round(4/dt);
+    if(![rate,damping,bump,dt].every(Number.isFinite) || rate<=0 || damping<0 ||
+       steps<1 || steps>1e6) throw new RangeError('Invalid spring or integration interval');
     const mass = 320, g = 9.81, k = rate * 1000;
     const c = 2 * damping * Math.sqrt(k * mass);
     const sag = mass * g / k;
+    if(![k,c,sag].every(Number.isFinite)) throw new RangeError('Invalid spring constants');
     const samples = [];
     let y = 0, vy = 0, previous = 0;
     let maxRise = 0, peakLoad = 0;
-    for (let i = 0; i <= Math.round(4 / dt); i++) {
+    for (let i = 0; i <= steps; i++) {
       const t = i * dt;
       const road = bump / 100 * Math.sin(Math.PI * clamp((t - 0.6) / 0.4)) ** 2;
       const compression = sag + road - y;
       const load = compression <= 0 ? 0 : Math.max(0, k * compression + c * ((road - previous) / dt - vy));
+      if(!Number.isFinite(load) || !Number.isFinite(y)) throw new RangeError('Unstable spring');
       samples.push({ t, road, y, load });
       maxRise = Math.max(maxRise, y);
       peakLoad = Math.max(peakLoad, load);
@@ -90,6 +100,7 @@
   // Round the estimate to binary32 after every refinement.
   function estimate(value, method = 'classic', passes = 1) {
     if (!Number.isInteger(passes) || passes < 0 || passes > 2) throw new RangeError('Expected 0, 1 or 2 steps');
+    if (!Number.isFinite(value)) throw new RangeError('Expected positive normal float32');
     float[0] = value;
     const x = float[0];
     if (!(x >= 2 ** -126 && Number.isFinite(x))) throw new RangeError('Expected positive normal float32');
