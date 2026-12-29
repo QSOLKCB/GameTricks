@@ -144,7 +144,13 @@
     syncFields();
   }
   function syncFields() {
-    if(lab.id==='splitabs') get('param-fine').disabled=!params.turning;
+    if(lab.id==='splitabs') {
+      const preset=params.turning && params.case677;
+      for(const key of ['fine','case677','valves']) get('param-'+key).disabled=!params.turning;
+      for(const key of Object.keys(GameTricks.case677))
+        get('param-'+key).closest('.field').hidden=preset;
+      get('swap-grip').hidden=get('equal-grip').hidden=preset;
+    }
     if(lab.id==='reuse') get('param-residual').disabled=params.camera==='loop';
     if(lab.id==='ssgi') {
       for(const key of ['probe','wall','leaks']) get('param-'+key).disabled=params.panel!=='orange';
@@ -396,7 +402,7 @@
     if(lab.frames) { paused=true; viewerControls(); updateAddress(); }
     if (dirty) rebuild();
     const report = {
-      schema:'GameTricks/1',lab:lab.id,settings:params,replay:location.hash||'#alpine',
+      schema:'GameTricks/1',lab:lab.id,settings:{...params,...current.stats.fixture},replay:location.hash||'#alpine',
       reference:compare ? comparisonLabels()[0] : null, measured:current.stats,
       ...(other ? {referenceMeasurements:other.stats} : {}),
       ...(timing ? {benchmark:timing} : {}),

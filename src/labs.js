@@ -367,12 +367,15 @@
       fields:[slider('frame','Replay',35,0,100,1,'%'),slider('speed','Initial speed',100,30,130,5,' km/h'),
         slider('pedal','Brake pedal',100,0,100,5,'%'),slider('left','Left friction',.28,.1,1.2,.01),
         slider('right','Right friction',.92,.1,1.2,.01),toggle('transfer','Load transfer',true),toggle('pair','Pair valves by axle'),
-        toggle('turning','Turning'),toggle('fine','Half step · 0.5 ms')],
+        toggle('turning','Turning'),toggle('fine','Half step · 0.5 ms'),
+        toggle('case677','Exact case 677'),
+        select('valves','Valve timing','sampled',{sampled:'Original · 100 Hz',filtered:'Filtered slip',
+          linear:'Interpolated',filteredLinear:'Filtered + interpolated',delayed:'One tick delay'})],
       try:'Enable Turning and Compare. Scrub Replay past the largest heading change. Swap sides to mirror the path, then equalise grip. Pair valves to release both brakes on an axle together. Open Drift case and halve the step to see the sensitivity of the final heading.',
       idea:'The original straight rig shares one chassis speed. Turning gives each wheel its own road velocity from body motion and yaw. The Lab 21 curve acts against the combined slip vector. Each tyre shares its grip between braking and lateral force. Both contribute to rotation. The controller still reads longitudinal slip every 10 ms. Compare adds pedal-only braking.',
       code:'contact = (u − yawRate × y, v + yawRate × x)\nmoment = sum(x × Fy − y × Fx)\nyawRate += dt × moment / yawInertia',
       limits:'Game model only. The default straight rig reports braking moment. Turning uses 1,280 kg, 2,200 kg·m² yaw inertia, centred steering and 1 or 0.5 ms steps. Positive yaw and offset are right. Grip follows each wheel even in a spin. Only pitch transfers load. Synthetic slip, a low-speed floor and a rest threshold affect stops. Valve timing can amplify step differences. Replay spans the longer run. At 20 s a moving car reports travel and remaining speed.',
-      files:'control.js · vehicle.js · turn.js · turn-chart.js · telemetry.js', source:3, at:68
+      files:'control.js · vehicle.js · turn.js · valves.js · turn-chart.js · telemetry.js', source:3, at:68
     }
   ];
 })();
