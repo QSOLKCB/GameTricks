@@ -53,18 +53,28 @@
     return Math.sign(free)*Math.max(0,Math.abs(free)-dt*radius*2200*pressure/inertia);
   }
 
-  function midpoint(s,wheels,demand,dt) {
+  // A scheduled transition may fall inside this step. Integrate each
+  // pressure ramp up to its own bounds before reversing the slope.
+  function ramp(w,demand,start,duration) {
+    const before=(w.delayS??0)-start;
+    if(!(before>0)) return brakePressure(w.pressure,w.release,demand,duration);
+    if(before>=duration) return brakePressure(w.pressure,!w.release,demand,duration);
+    const atSwitch=brakePressure(w.pressure,!w.release,demand,before);
+    return brakePressure(atSwitch,w.release,demand,duration-before);
+  }
+
+  function midpoint(s,wheels,demand,dt,elapsed) {
     const h=dt/2;
     for(const w of wheels) contactForce(w,s,w.rim);
     const start=resultant(wheels);
     const mid={u:s.u+h*(start.fx/M+s.yaw*s.v),v:s.v+h*(start.fy/M-s.yaw*s.u),
       yaw:s.yaw+h*start.moment/model.yawInertiaKgM2};
     for(const w of wheels) {
-      const pressure=brakePressure(w.pressure,w.release,demand,h);
+      const pressure=ramp(w,demand,elapsed,h);
       const rim=brakeRim(w,(w.pressure+pressure)/2,h);
       contactForce(w,mid,rim);
       w.rim=brakeRim(w,pressure,dt);
-      w.pressure=brakePressure(w.pressure,w.release,demand,dt);
+      w.pressure=ramp(w,demand,elapsed,dt);
     }
     const f=resultant(wheels);
     // Express the midpoint impulse in the initial axes for advanceBody.
@@ -109,7 +119,7 @@
         if(slip(w)>=.99) w.lock+=dt;
         w.load=1000*loads[j];
       }
-      force=midpoint(s,wheels,p.pedal/100,dt);
+      force=midpoint(s,wheels,p.pedal/100,dt,i%interval*dt);
       advanceBody(s,force,dt);
       peak=Math.max(peak,Math.abs(force.moment));
       peakBrake=Math.max(peakBrake,Math.abs(force.braking));

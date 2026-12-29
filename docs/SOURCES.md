@@ -107,3 +107,9 @@ The [planar model](../src/turn.js), vector slip law, assumed inertia, low-speed 
 The control is [GameTricks after PR #9](https://github.com/QSOLKCB/GameTricks/tree/3d186d0dcf8ebae9c889c3f89c83e8c8125fcb9d). The four [portable examples](../tests/ports/) use the same local scripts as the workshop. The [exporter](../tools/port.js) records the committed tree and copies its [Apache 2.0 licence](../LICENSE). Preserve both and any applicable notices when sharing changes. The earlier references for R001–R003 remain in this notebook.
 
 The [partial-cut fixture](../tests/qualify_cut.py) measures the aircraft's own binary masks. The [other trials](../tests/qualify_variants.js) reuse the original turn, analytic panel, road inputs and seed 26003. No destination code, artwork, timings or privately supplied assets are included. See [R004](R004.md) for procedure and limitations.
+
+## Qualification after R004
+
+[PR #10's merged tree](https://github.com/QSOLKCB/GameTricks/tree/4a44cfe1bffd133bcb7e4a2bca3c2414efd75eb0) supplies the shadow and vehicle controls. The fixed-margin comparison, timed valve logs and interpolation trials use the same synthetic geometry, model and input sequence. [Case 677](qualification-valves.json) is zero-based in seed 26003.
+
+The [Outruin3D snapshot](https://github.com/QSOLKCB/Outruin3D/tree/bd329b2054cddd4b9aa2b56d0f9b236f86941a75) supplied the race, renderer, grip reference and scene for the [consumer check](QUALIFICATION.md#outruin3d). Its [licence](https://github.com/QSOLKCB/Outruin3D/blob/bd329b2054cddd4b9aa2b56d0f9b236f86941a75/LICENSE) and [notices](https://github.com/QSOLKCB/Outruin3D/blob/bd329b2054cddd4b9aa2b56d0f9b236f86941a75/NOTICE) remain with the destination. The optional harness reads the separate local checkout. No game assets ship with this comparison.

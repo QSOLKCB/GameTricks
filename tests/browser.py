@@ -179,6 +179,23 @@ def exercise_turn(page, width):
     page.locator("#clear").click()
     settle(page)
     assert page.locator("#scan").is_enabled() and page.locator("#peaks").is_hidden()
+    page.goto(URL+"#stable?path=turn&matched=true&size=256&yaw=90&frame=32")
+    settle(page)
+    hard = json.loads(download(page, "#export"))["measured"]
+    page.locator("#param-blend").check()
+    blend = json.loads(download(page, "#export"))
+    assert hard["overlapM"] == 0 and blend["measured"]["overlapM"] == .15
+    for key in ("originsM", "stepM", "zOriginsM", "zStepM"):
+        assert hard[key] == blend["measured"][key]
+    page.goto(URL+blend["replay"])
+    page.reload()
+    page.wait_for_selector("#scores td")
+    assert json.loads(download(page, "#export")) == blend
+    page.locator("#scan").click()
+    page.wait_for_selector("#peaks:visible", timeout=20000)
+    assert "35.33" in page.locator("#peaks").inner_text()
+    assert "0.004811%" in page.locator("#peaks").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def exercise_lighting(page, width):
@@ -301,6 +318,24 @@ def exercise_vehicle(page, width):
         page.wait_for_selector("#drive:visible")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert export() == replay
+    page.locator("#param-case677").check()
+    page.locator("#param-valves").select_option("filtered")
+    sensitive = export()
+    assert sensitive["settings"]["speed"] == 113.37499336339533
+    assert page.locator("#param-speed").is_hidden() and swap.is_hidden()
+    assert abs(sensitive["measured"]["halfMinusFull"]["assisted"]["headingRad"]) > 2.6
+    assert "0.30 s" in page.locator("#drive-gap").inner_text()
+    page.locator("#param-valves").select_option("filteredLinear")
+    timed = export()
+    assert abs(timed["measured"]["halfMinusFull"]["assisted"]["headingRad"]) < .003
+    assert any("delayS" in row for row in timed["measured"]["trace"]["changes"])
+    page.goto(URL+timed["replay"])
+    page.reload()
+    page.wait_for_selector("#drive:visible")
+    assert export() == timed
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#param-case677").uncheck()
+    assert swap.is_visible() and page.locator("#param-speed").is_visible()
     page.goto(URL+"#splitabs?turning=true&speed=130&left=.2&right=.2&frame=100")
     settle(page)
     slick = export()["measured"]["assisted"]
@@ -308,6 +343,7 @@ def exercise_vehicle(page, width):
     assert f'{slick["finalSpeed"]:.2f} m/s' in page.locator("#extra").inner_text()
     page.locator("#param-turning").uncheck()
     settle(page)
+    assert page.locator("#param-valves").is_disabled()
     assert page.locator("#drive").is_hidden() and "cutoff" in page.locator("#extra").inner_text()
     print(f"{width}px · mirrored braking, step drift, cutoff and repeated turn replay OK")
 

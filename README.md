@@ -45,6 +45,8 @@ In Lab 22 choose **Hold, pan, turn & return**, enable **Compare** and select **S
 
 The [R001 engineering report](docs/R001.md) includes the [worst crossing and its neighbour](docs/r001-crossing.png), [per-frame measurements](docs/r001-frames.csv) and the cost of adding the geometry checks.
 
+Try [the 90° turn at 256²](index.html#stable?path=turn&matched=true&size=256&yaw=90&frame=32). Leave **15 cm trial · fixed margins** on. Scan with **Blend across splits** off, then on. The peak crossing change falls, yet the mean shimmer rises. The scan uses the snapped grid for both measurements.
+
 ### Inspect missing screen information
 
 The [R002 report](docs/R002.md) pairs [six captures](docs/r002-lighting.png) with [measurements](docs/r002-measurements.json). The original uninterrupted flight, rover without an extra blocker and two-panel light well remain the defaults. The new cut and thickness curves accept pointer, touch and keyboard input. Export includes the selected frame or thickness and its curve. In Lab 24, **Compare** with the orange source cropped puts a zero contribution on each miss on the left and the probe fallback on the right.
@@ -54,6 +56,8 @@ The [R002 report](docs/R002.md) pairs [six captures](docs/r002-lighting.png) wit
 Lab 26 starts on the original straight rig. Enable **Turning** to release the yaw constraint. The car can slide sideways or backwards. The line follows the mass centre and the nose shows heading. **Compare** adds the pedal-only run. Try **Swap sides** and **Equal grip**, then open **Drift case**. At 55% pedal, changing the integration step moved the final heading by 19.4° in this game model.
 
 The [R003 report](docs/R003.md) includes the [path view](docs/r003-braking.png), [measurements](docs/r003-measurements.json), signs and limitations. Export records the selected run, the differences between 0.5 ms and 1 ms and the first measured ABS pressure difference, when present. A car still moving at 20 s reports distance travelled and remaining speed.
+
+Open [exact case 677](index.html#splitabs?turning=true&case677=true&valves=filtered&frame=100&compare=true). Flip **Half step** and watch the nose rotate. Change **Valve timing** to **Filtered + interpolated**. This settles the heading in this example, but the [full sweep](docs/QUALIFICATION.md) found longer stops. Turn off **Exact case 677** to restore the editable controls.
 
 ## Run offline
 
@@ -86,7 +90,7 @@ The example checks a +790 N·m clockwise moment, a 100.81 m path and mirrored of
 | [Probe rejection](tests/ports/lighting.mjs) | `lookupProbe('local',true,0,1,0,-1,0,0,4)` returns null and skips the read. | XYZ and reach in metres, Y up, unit world direction. The authored room test prevents this leak. Edge leaks remain. Zero fill is safer behind the partition. |
 | [Braking](tests/ports/vehicle.mjs) | `resultant` on four signed force pairs gives +790 N·m with −1,000 N forward on the front right alone. `turnRun(p,true,.001)` records the response. | FL, FR, RL, RR. Positive yaw turns right. Inputs use km/h, pedal percent and seconds. Check `stopped` and remaining m/s at cutoff. Valve decisions can change when halving the step. |
 
-The [R004 qualification report](docs/R004.md) records the tested revision, example outputs, comparison timings and rejected variants. Destination games still need their own measurements.
+The [R004 qualification report](docs/R004.md) records the original portable examples. The [next qualification report](docs/QUALIFICATION.md) includes the exported valve replay API and the first hardware comparison in an Outruin3D scene.
 
 ### Source files
 
@@ -116,6 +120,6 @@ From the repository root, run `bun test` with Bun 1.3.6 and a C99 compiler named
 3. Add the controls, default inputs, comparison labels and limitations to [labs.js](src/labs.js). Record the inspiration and distinguish an observed effect from a proposed implementation.
 4. Test a known case, a boundary and a failure mode. Check the exported settings and replay the scene. Before adopting it, measure on the destination engine with representative content.
 
-The [refinement roadmap](ROADMAP.md) records the software qualification and outstanding destination checks.
+The [refinement roadmap](ROADMAP.md) records the measured limits and next destination checks.
 
 Original code and generated examples are distributed under [Apache 2.0](LICENSE). Referenced videos, papers and guides remain with their respective owners.

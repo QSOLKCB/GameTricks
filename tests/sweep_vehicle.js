@@ -1,10 +1,10 @@
 // Run with Bun. Keep the two dt values on exactly the same 100 Hz controller.
-import '../src/kernels.js';
+import {vehicleInputs,seed,count} from './vehicle_inputs.js';
 import '../src/vehicle.js';
 import '../src/control.js';
 import '../src/turn.js';
 
-const {splitRun,turnRun,stepDrift,random,turnModel,firstPressureSplit}=GameTricks;
+const {splitRun,turnRun,stepDrift,turnModel,firstPressureSplit}=GameTricks;
 const base={speed:100,pedal:100,left:.28,right:.92,pair:false,transfer:true};
 const inputs={
   independent:base,mirror:{...base,left:.92,right:.28},paired:{...base,pair:true},
@@ -18,18 +18,9 @@ for(const [name,p] of Object.entries(inputs)) {
   cases[name]={p,abs,straight:splitRun(p,abs).stats,turning,delta:stepDrift(...turning)};
 }
 
-const seed=26003,count=1000,rng=random(seed),trials=[];
+const trials=[];
 const slider=Bun.argv.includes('--slider');
-for(let i=0;i<count;i++) {
-  const p={speed:30+100*rng(),pedal:100*rng(),left:.1+1.1*rng(),right:.1+1.1*rng(),
-    transfer:!!(i&1),pair:!!(i&2)};
-  const abs=!!(i&4);
-  if(slider) {
-    p.speed=Math.round(p.speed/5)*5;
-    p.pedal=Math.round(p.pedal/5)*5;
-    p.left=+p.left.toFixed(2);
-    p.right=+p.right.toFixed(2);
-  }
+for(const {i,p,abs} of vehicleInputs(slider)) {
   const coarse=turnRun(p,abs).stats,fine=turnRun(p,abs,.0005).stats;
   trials.push({i,p,abs,coarse,fine,delta:stepDrift(coarse,fine)});
 }

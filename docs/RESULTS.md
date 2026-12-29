@@ -296,3 +296,11 @@ Recorded 29 December 2026 against [merged PR #9](https://github.com/QSOLKCB/Game
 | 26 | Reject half-weight filtering. Worst heading drift rose to 151.32° and one stop became a cutoff. Both original sweeps reproduced their R003 results. |
 
 The [R004 report](R004.md) records the [software frame comparisons](r004-frames.csv), [trial outputs](r004-trials.json) and extra live memory. Timing variation prevents a speedup claim. Consumer and physical hardware qualification remain open.
+
+## Qualification after R004
+
+Recorded 29 December 2026. The [follow-up report](QUALIFICATION.md) gives the exact inputs, paired frame times, hardware check and limits.
+
+- **Lab 22** · Eight of nine [turns](qualification-splits.json) passed. On the 256² quarter turn, blending over 15 cm lowered peak split change from 37 to 35.33, yet raised mean shimmer from 0.004691% to 0.004811%. Keep hard splits as the default.
+- **Lab 26** · Freezing the filtered 1 ms commands in case 677 reduced the 0.5 ms heading difference from 151.32° to 0.0135°. Across [1,000 inputs](qualification-valves.json), interpolating raw crossings reduced the worst 1 versus 0.5 ms drift from 27.98° to 1.86°. The 1 ms p95 stop grew from 208.74 to 210.82 m. Keep the original controller.
+- **Outruin3D** · With the destination's axle cap, exported loads and tyre grip agreed with 1,728 requests on Cinder Pass. The [physical GPU run](qualification-consumer.json) covered a single scene. No performance improvement is established.

@@ -304,9 +304,10 @@
         slider('count','Cascades',3,1,4,1),select('size','Map per slice','128',{'32':'32 × 32','64':'64 × 64','128':'128 × 128','256':'256 × 256'}),
         select('fit','Grid extent','fixed',{fixed:'Fixed for path',tight:'Refit each frame'}),
         toggle('filter','Filter four taps'),toggle('blend','Blend across splits'),
+        toggle('matched','15 cm trial · fixed margins'),
         toggle('lines','Show split lines'),toggle('mask','Highlight changes'),toggle('errors','Show spatial errors')],
       try:'Choose the turn, enable Compare and Highlight changes, then scan the path. Step back one frame from the worst split. Switch to spatial errors and check whether a quiet shadow still misses its target. Stationary holds both axes still.',
-      idea:'The free grid follows each slice. Snapping rounds its centre to whole texels in world X and Z. Fixed extents cover the widest footprints of the path. Refitting saves detail but changes texel spacing. A receiver can also switch maps as the camera turns. Try blending within 60 cm of each split.',
+      idea:'The free grid follows each slice. Snapping rounds its centre to whole texels in world X and Z. Refitting changes texel spacing. By default, blending adds a 60 cm margin on either side of a split. Enable the 15 cm trial to keep those same margins with Blend off and on. Compare the peak split change after each scan.',
       code:'step = extent / (resolution − 2)\ncentre = anchor + round((centre − anchor) / step) × step\nshimmer = mean(abs(shadowNow(world) − shadowBefore(world)))',
       limits:'Shimmer uses only shared ground before drawing pillars. Changed counts differences above 1/255. Split flips count those that also switched cascade. Floor MAE measures all current samples against Lab 18’s exact rays. Edge F1 matches binary edges in both directions within one receiver pixel. Higher is better. A stable mask can still be wrong. Scan ranks snapped frames by total change on crossing samples and separately by mean shimmer.',
       files:'shadow-path.js · stable.js · cascades.js', reading:['Moving the light in texel-sized increments · Microsoft','https://learn.microsoft.com/en-us/windows/win32/dxtecharts/common-techniques-to-improve-shadow-depth-maps#moving-the-light-in-texel-sized-increments']
@@ -366,12 +367,15 @@
       fields:[slider('frame','Replay',35,0,100,1,'%'),slider('speed','Initial speed',100,30,130,5,' km/h'),
         slider('pedal','Brake pedal',100,0,100,5,'%'),slider('left','Left friction',.28,.1,1.2,.01),
         slider('right','Right friction',.92,.1,1.2,.01),toggle('transfer','Load transfer',true),toggle('pair','Pair valves by axle'),
-        toggle('turning','Turning'),toggle('fine','Half step · 0.5 ms')],
+        toggle('turning','Turning'),toggle('fine','Half step · 0.5 ms'),
+        toggle('case677','Exact case 677'),
+        select('valves','Valve timing','sampled',{sampled:'Original · 100 Hz',filtered:'Filtered slip',
+          linear:'Interpolated',filteredLinear:'Filtered + interpolated',delayed:'One tick delay'})],
       try:'Enable Turning and Compare. Scrub Replay past the largest heading change. Swap sides to mirror the path, then equalise grip. Pair valves to release both brakes on an axle together. Open Drift case and halve the step to see the sensitivity of the final heading.',
       idea:'The original straight rig shares one chassis speed. Turning gives each wheel its own road velocity from body motion and yaw. The Lab 21 curve acts against the combined slip vector. Each tyre shares its grip between braking and lateral force. Both contribute to rotation. The controller still reads longitudinal slip every 10 ms. Compare adds pedal-only braking.',
       code:'contact = (u − yawRate × y, v + yawRate × x)\nmoment = sum(x × Fy − y × Fx)\nyawRate += dt × moment / yawInertia',
       limits:'Game model only. The default straight rig reports braking moment. Turning uses 1,280 kg, 2,200 kg·m² yaw inertia, centred steering and 1 or 0.5 ms steps. Positive yaw and offset are right. Grip follows each wheel even in a spin. Only pitch transfers load. Synthetic slip, a low-speed floor and a rest threshold affect stops. Valve timing can amplify step differences. Replay spans the longer run. At 20 s a moving car reports travel and remaining speed.',
-      files:'control.js · vehicle.js · turn.js · turn-chart.js · telemetry.js', source:3, at:68
+      files:'control.js · vehicle.js · turn.js · valves.js · turn-chart.js · telemetry.js', source:3, at:68
     }
   ];
 })();

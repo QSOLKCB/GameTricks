@@ -1,5 +1,5 @@
 // Order FL, FR, RL, RR. Signed newtons, clockwise positive.
-import {resultant,turnRun,stepDrift} from './gametricks.mjs';
+import {resultant,turnRun,stepDrift,case677,valveRun} from './gametricks.mjs';
 
 const zero={fx:0,fy:0};
 const force=resultant([zero,{fx:-1000,fy:0},zero,zero]);
@@ -10,3 +10,8 @@ if(force.moment!==790 || !a.stopped || a.lateralM!==-b.lateralM ||
    a.distanceM.toFixed(2)!=='100.81' || Math.abs(delta.headingRad)>.02)
   throw new Error('Braking mismatch');
 console.log('790 N·m clockwise, 100.81 m path, mirrored offsets');
+
+const log=valveRun(case677,.001,'filtered');
+const frozen=valveRun(case677,.0005,'filtered',JSON.parse(JSON.stringify(log.trace)));
+if(frozen.extraTicks || Math.abs(log.stats.headingRad-frozen.stats.headingRad)>.00025)
+  throw new Error('Frozen valve schedule mismatch');

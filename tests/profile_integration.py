@@ -69,7 +69,11 @@ def compare(a, b):
     for key in ("browser", "viewport", "warmup"):
         if a[key] != b[key]:
             raise ValueError(f"Different {key}")
+    # Older controls lack these opt-in fields. An enabled trial must still fail.
+    defaults = {"stable": {"matched": False}, "splitabs": {"valves": "sampled", "case677": False}}
     for x, y in zip(a["runs"], b["runs"], strict=True):
+        x = {**x, "settings": {**defaults.get(x["id"], {}), **x["settings"]}}
+        y = {**y, "settings": {**defaults.get(y["id"], {}), **y["settings"]}}
         for key in ("id", "settings", "alternate"):
             if x[key] != y[key]:
                 raise ValueError(f"Different {key}")

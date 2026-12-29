@@ -2,7 +2,7 @@
 
 [Run the experiments](index.html) · [All 26 comparisons](README.md) · [Measured results](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
 
-**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. R001 through R004 now have software evidence. Physical hardware and destination measurements remain open. Keep the existing settings and results available so a change in the reference remains visible.
+**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. R001 through R004 have software evidence. The [qualification follow-up](docs/QUALIFICATION.md) also covers one physical GPU and a pinned Outruin3D scene. Keep the existing settings and results available so a change in the reference remains visible.
 
 ## First · Can a shadow stay still through a turn?
 
@@ -48,7 +48,7 @@ GAMETRICKS-R004 · Integration and qualification · [Implemented and qualified l
 - [x] Supply runnable [examples](tests/ports/) and [porting notes](README.md#take-a-technique-into-a-game) for the refined calculations. Each exported module includes a source revision and licence and runs without the site's UI.
 - [x] Run the original and boundary cases with Bun. Compare downloaded replay settings across offline HTML and the local Pages project path at desktop and touch widths.
 - [x] Measure matching comparison frames with the browser, device, viewport, warm-up and sample count recorded. The measurements are specific to GameTricks.
-- [ ] Qualify in a destination game on physical hardware. In a separate consumer checkout, replay one exported fixture and a representative scene. Require agreement with the fixture, record scene-specific failure cases and publish separate median, p95, worst and memory results.
+- [x] Qualify one exported fixture and a representative scene in a separate consumer checkout. [Outruin3D on an RTX 5060 Ti](docs/QUALIFICATION.md#outruin3d) reproduced the vehicle example and matched the grip scale for 1,728 demands. Keep the game's axle cap. The report gives separate timings, memory and limits. Adoption remains a destination decision.
 
 ### Follow-up experiments from the audit
 
@@ -59,7 +59,13 @@ GAMETRICKS-R004 · Integration and qualification · [Implemented and qualified l
 - [x] Lab 24 rejected the 48 × 24 probe. It used 4,608 bytes and avoided wrong-room fills, yet lost plus excess orange energy still exceeded zero fill with the partition.
 - [x] Lab 19 rejected the projected strip identity trial after a 12 px jump. It retained old history and increased continuous-flight error against the dense mask.
 
+### Qualification follow-up
+
+- [x] Repeat the 15 cm Lab 22 comparison at 32², 64² and 256² with turns of 15°, 45° and 90°. Eight pairs met all three conditions on identical footprints. At 256² and 90° the peak fell and edge F1 held, but mean shimmer rose. Keep the original default.
+- [x] Replay Lab 26 case 677 from seed 26003 with logged valve times. Test interpolated crossings on the full set. The raw signal kept the 10 ms period and every stop outcome and reduced worst heading drift. The p95 stop grew by 2.08 m, so retain sampled control.
+
 ### Next qualification experiments
 
-- Repeat the 15 cm Lab 22 comparison at 32², 64² and 256² with turns of 15°, 45° and 90°. Before changing the default require lower peak split change, no higher mean shimmer and no lower edge F1 in every pair on the same footprints.
-- Replay Lab 26 case 677 from seed 26003 with exactly logged valve times, then interpolate threshold crossings. Require lower worst heading drift across the full set, the same controller period and completion counts, and no increase in p95 stopping distance.
+- Lab 22 · Test a transition width tied to projected texel size on the same ten paths. Require lower peak split change, no higher mean shimmer or floor MAE and no lower edge F1 on every path. Compare depth reads too.
+- Lab 26 · Separate pressure integration from command delay by replaying each logged schedule with analytic pressure impulses. Require lower maximum heading drift at both halvings, unchanged 100 Hz decisions and stop identities, and no longer p95 stop at any step.
+- Destination · Repeat the grip substitution across shoulder entries and Switchback Drift with reduced rear grip. Trace each axle load and require grip disagreement below 10⁻¹² and matching outcomes with the same driver input. Leave Flag Run's optional anisotropic tyre budget out until it has its own fixture.
