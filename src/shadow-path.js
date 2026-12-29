@@ -34,17 +34,20 @@
   }
 
   function shadowPair(p,snapped=true) {
-    const {frame,travel,path='pan',yaw=32,count,fit='fixed',blend=false,filter=false}=p;
+    const {frame,travel,path='pan',yaw=32,count,fit='fixed',blend=false,matched=false,filter=false}=p;
     const n=typeof p.size==='string' && sizes.some(size=>String(size)===p.size) ? Number(p.size) : p.size;
     if(!sizes.includes(n) || !Number.isInteger(count) || count<1 || count>4 ||
-       !['fixed','tight'].includes(fit) || [filter,blend,snapped].some(v=>typeof v!=='boolean'))
+       !['fixed','tight'].includes(fit) || [filter,blend,matched,snapped].some(v=>typeof v!=='boolean'))
       throw new RangeError('Invalid cascade settings');
     const pose=i=>shadowPose(i,travel,path,yaw);
     const current=pose(frame),previous=pose((frame+63)%64);
-    const ends=splits(count,.75), overlap=blend && count>1 ? .6 : 0;
+    // Keep the atlas margin constant in the narrow-blend experiment.
+    // Switching weights must never move the texels in either pose.
+    const ends=splits(count,.75), margin=(blend || matched) && count>1 ? .6 : 0;
+    const overlap=blend ? (matched ? margin/4 : margin) : 0;
     const turning=path==='turn' && yaw>0;
     const slices=ends.slice(1).map((end,i)=>{
-      const lo=ends[i]-(i ? overlap : 0),hi=end+(i<count-1 ? overlap : 0);
+      const lo=ends[i]-(i ? margin : 0),hi=end+(i<count-1 ? margin : 0);
       const bounds=view=>footprint(lo,hi,view);
       // Fix each axis independently using the actual discrete yaw sweep.
       // Re-fitting every frame changes texel pitch even after rounding.
@@ -60,7 +63,7 @@
         return rasterMap(boxes,lo,hi,n,sx,col*dx,anchor+row*dz,dx,dz,{col,row,anchor});
       };
     });
-    const maps=view=>!turning && !overlap ? movingMaps(ends,n,view.pan,snapped) : slices.map(make=>make(view));
+    const maps=view=>!turning && !margin ? movingMaps(ends,n,view.pan,snapped) : slices.map(make=>make(view));
     return {frame,snapped,current,previous,ends,overlap,filter,now:maps(current),old:maps(previous)};
   }
 

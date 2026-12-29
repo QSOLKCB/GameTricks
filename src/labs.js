@@ -304,9 +304,10 @@
         slider('count','Cascades',3,1,4,1),select('size','Map per slice','128',{'32':'32 × 32','64':'64 × 64','128':'128 × 128','256':'256 × 256'}),
         select('fit','Grid extent','fixed',{fixed:'Fixed for path',tight:'Refit each frame'}),
         toggle('filter','Filter four taps'),toggle('blend','Blend across splits'),
+        toggle('matched','15 cm trial · fixed margins'),
         toggle('lines','Show split lines'),toggle('mask','Highlight changes'),toggle('errors','Show spatial errors')],
       try:'Choose the turn, enable Compare and Highlight changes, then scan the path. Step back one frame from the worst split. Switch to spatial errors and check whether a quiet shadow still misses its target. Stationary holds both axes still.',
-      idea:'The free grid follows each slice. Snapping rounds its centre to whole texels in world X and Z. Fixed extents cover the widest footprints of the path. Refitting saves detail but changes texel spacing. A receiver can also switch maps as the camera turns. Try blending within 60 cm of each split.',
+      idea:'The free grid follows each slice. Snapping rounds its centre to whole texels in world X and Z. Refitting changes texel spacing. By default, blending adds a 60 cm margin on either side of a split. Enable the 15 cm trial to keep those same margins with Blend off and on. Compare the peak split change after each scan.',
       code:'step = extent / (resolution − 2)\ncentre = anchor + round((centre − anchor) / step) × step\nshimmer = mean(abs(shadowNow(world) − shadowBefore(world)))',
       limits:'Shimmer uses only shared ground before drawing pillars. Changed counts differences above 1/255. Split flips count those that also switched cascade. Floor MAE measures all current samples against Lab 18’s exact rays. Edge F1 matches binary edges in both directions within one receiver pixel. Higher is better. A stable mask can still be wrong. Scan ranks snapped frames by total change on crossing samples and separately by mean shimmer.',
       files:'shadow-path.js · stable.js · cascades.js', reading:['Moving the light in texel-sized increments · Microsoft','https://learn.microsoft.com/en-us/windows/win32/dxtecharts/common-techniques-to-improve-shadow-depth-maps#moving-the-light-in-texel-sized-increments']

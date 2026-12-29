@@ -4,6 +4,7 @@ import '../src/draw.js';
 import '../src/cascades.js';
 import '../src/shadow-path.js';
 
+import {passesSplit} from './qualify_splits.js';
 const {shadowPose,shadowPair,measureShadows,scoreShadows,edgeScore,snapCentre,
   viaduct:{boxes},random,casterDepth,mapShadow}=GameTricks;
 const pan={frame:3,travel:.85,count:3,size:'128'};
@@ -187,4 +188,29 @@ test('shared receivers preserve independent grid scores, visibility and row orde
       }
     }
   }
+});
+
+
+test('15 cm trial fixes both footprints even with blending disabled',()=>{
+  for(const snapped of [true,false]) for(const yaw of [0,15,45,90]) {
+    const p={...turn,yaw,size:32,matched:true};
+    const hard=shadowPair(p,snapped),blend=shadowPair({...p,blend:true},snapped);
+    expect(hard.overlap).toBe(0);
+    expect(blend.overlap).toBe(.15);
+    expect(hard.now).toEqual(blend.now);
+    expect(hard.old).toEqual(blend.old);
+    expect(blend.now).toEqual(shadowPair({...p,matched:false,blend:true},snapped).now);
+  }
+  const p={...turn,frame:43,matched:true};
+  expect(measureShadows(p).crossDelta).toBe(39);
+  expect(measureShadows({...p,blend:true}).crossDelta).toBeCloseTo(35.9528468642,8);
+  expect(measureShadows({...p,count:1,blend:true})).toEqual(measureShadows({...turn,frame:43,count:1}));
+  expect(()=>shadowPair({...p,matched:'true'})).toThrow(RangeError);
+});
+
+test('a lower peak cannot excuse lost accuracy or higher shimmer',()=>{
+  const hard={peak:10,shimmer:.01,edgeF1:.9},better={...hard,peak:9};
+  expect(passesSplit(hard,better)).toBe(true);
+  for(const fault of [{shimmer:.01000001},{edgeF1:.89999},{peak:10},{peak:NaN}])
+    expect(passesSplit(hard,{...better,...fault})).toBe(false);
 });

@@ -179,6 +179,23 @@ def exercise_turn(page, width):
     page.locator("#clear").click()
     settle(page)
     assert page.locator("#scan").is_enabled() and page.locator("#peaks").is_hidden()
+    page.goto(URL+"#stable?path=turn&matched=true&size=256&yaw=90&frame=32")
+    settle(page)
+    hard = json.loads(download(page, "#export"))["measured"]
+    page.locator("#param-blend").check()
+    blend = json.loads(download(page, "#export"))
+    assert hard["overlapM"] == 0 and blend["measured"]["overlapM"] == .15
+    for key in ("originsM", "stepM", "zOriginsM", "zStepM"):
+        assert hard[key] == blend["measured"][key]
+    page.goto(URL+blend["replay"])
+    page.reload()
+    page.wait_for_selector("#scores td")
+    assert json.loads(download(page, "#export")) == blend
+    page.locator("#scan").click()
+    page.wait_for_selector("#peaks:visible", timeout=20000)
+    assert "35.33" in page.locator("#peaks").inner_text()
+    assert "0.004811%" in page.locator("#peaks").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def exercise_lighting(page, width):
