@@ -263,7 +263,7 @@ Recorded 29 December 2026. The [engineering report](R002.md) includes the [paire
 | Lab | Perturbation | Observation |
 | --- | --- | --- |
 | 19 | Cut by 144 px at frame 40 with eight samples | 4,610 pixels differed from a clean restart. The difference reached zero at frame 47. Reset matched the fresh render immediately. |
-| 23 | Lift 0.25 m, extra blocker outside the left edge, 24 steps over 1.15 m | At 0.65 m thickness the trace missed 1,986 blockers and produced 638 false hits. The absent box alone accounted for 589 misses. |
+| 23 | Lift 0.25 m, extra blocker outside the left edge, 24 steps over 1.15 m | At 0.65 m thickness the trace missed 1,986 blocked rays and produced 638 false hits. Adding the off-screen box raised the miss count by 589. |
 | 24 | Hide orange radiance, install the partition and use 16 rays per receiver | The unrestricted probe filled 47,997 rays behind the wall. The local version filled zero there, yet still added 810 incorrect contributions elsewhere. |
 
 Each result concerns this controlled scene. Screen-space hit rates alone cannot certify lighting quality.
