@@ -2,7 +2,7 @@
 // Positions and depth are in metres. Screen coordinates increase downwards.
 (() => {
   'use strict';
-  const {surface,random,smoothAO,studio:{geometry,box,ball}}=GameTricks;
+  const {random,studio:{geometry,box,ball}}=GameTricks;
   const dot=(a,x,y,z)=>a[0]*x+a[1]*y+a[2]*z;
   const viewDirection=(g,x,y,z)=>[g.right,g.down,g.forward].map(a=>dot(a,x,y,z));
 
@@ -26,10 +26,6 @@
     }
     return minimum?gapMin:-1;
   }
-  function painted(c,stats,metrics,note) {
-    return {paint:ctx=>ctx.drawImage(c.canvas,0,0,1200,700),stats,metrics,note};
-  }
-
   // A small inspection rover. The sample buffer contains only the nearest face.
   function rover(lift) {
     const rubber=[42,47,64],shell=[248,139,53],steel=[112,132,153],ivory=[248,240,215];
@@ -98,6 +94,7 @@
     const bins=Array.from({length:30},(_,i)=>({thickness:(i+1)/20,missed:0,falseHits:0}));
     let missed=0,falseHits=0;
     for(let i=0;i<gaps.length;i++) {
+      if(!(gaps[i]>=0) || typeof gaps[i]!=='number') throw new RangeError('Invalid depth gap');
       if(truth[i]) missed++;
       let lo=0,hi=bins.length;
       while(lo<hi) {
@@ -160,54 +157,6 @@
     return {truth,gaps,eligible,light,blockerPixels,blockerOnly,sweep:thicknessSweep(gaps,truth)};
   }
 
-  let roverBuffer,sceneKey,study,studyKey;
-  function contact(p,reference=false,preview=false) {
-    const w=preview?216:480,h=preview?126:280;
-    const key=[w,p.lift,p.blocker].join('/');
-    if(sceneKey!==key) {
-      roverBuffer=roverScene(w,h,p.lift,p.blocker);
-      sceneKey=key;
-    }
-    const g=roverBuffer,traceKey=[key,p.angle,p.length,p.steps].join('/');
-    if(studyKey!==traceKey) {
-      study=contactStudy(g,p);
-      studyKey=traceKey;
-    }
-    const {light,gaps,truth,eligible,blockerPixels,blockerOnly,sweep}=study;
-    const c=surface(w,h),image=c.createImageData(w,h),ground=[201,203,186];
-    let hits=0,missed=0,falseHits=0,blockerMissed=0;
-    for(let i=0;i<w*h;i++) {
-      const x=g.x[i],z=g.z[i],id=g.id[i];
-      const d=Math.max(0,dot(light,g.nx[i],g.ny[i],g.nz[i]));
-      const blocked=reference ? p.view==='truth' && !!truth[i] : gaps[i]<=p.thickness;
-      if(blocked) { hits++; if(!truth[i]) falseHits++; }
-      else if(truth[i]) {
-        missed++;
-        if(truth[i]===g.blockerId) blockerMissed++;
-      }
-      const material=id?g.objects[id-1].rgb:ground;
-      const stripe=!id && Math.abs(Math.abs(z)-2.35)<.13;
-      const joint=!id && (Math.abs(Math.sin(x*1.35))<.023 || Math.abs(Math.sin(z*1.35))<.023);
-      const base=stripe ? [239,157,34] : material;
-      for(let k=0;k<3;k++) {
-        const sky=[.31,.36,.48][k]+.12*g.ny[i];
-        const sun=blocked?0:d*(1.08-.11*k);
-        let value=base[k]*(sky+sun)*(joint ? .76 : 1);
-        if(p.view==='mask' || p.view==='truth') value=blocked?0:255;
-        if(p.view==='errors') {
-          value=blocked!==Boolean(truth[i]) ? (blocked?[252,73,157]:[255,181,42])[k] : value*.32;
-        }
-        image.data[4*i+k]=value;
-      }
-      image.data[4*i+3]=255;
-    }
-    c.putImageData(image,0,0);
-    const stats={eligible,hits,missed,falseHits,error:(missed+falseHits)/eligible,
-      blockerPixels,blockerOnly,blockerMissed,...(reference?{}:{sweep})};
-    return painted(c,stats,['Shadowed',(100*hits/eligible).toFixed(2)+'%','Mismatch',(100*stats.error).toFixed(2)+'%'],
-      missed.toLocaleString('en-US')+' missed · '+falseHits.toLocaleString('en-US')+' false hits'+
-      (g.blockerId>0?' · Blocker '+blockerPixels+' px · '+blockerMissed+' of '+blockerOnly+' missed':''));
-  }
   // A two-colour light well. Only the inward faces of the panels emit.
   function lightWell(w,h,wall=false) {
     const slate=[.2,.24,.32],white=[.78,.8,.85],floor=[.46,.5,.58];
@@ -255,7 +204,7 @@
     const sign=z>=0?1:-1, a=-1/(sign+z), b=x*y*a;
     return [1+sign*x*x*a,sign*b,-sign*x,b,sign+y*y*a,-y];
   }
-  function gather(scene,p,count) {
+  function gather(scene,p,count,table) {
     if(!Number.isInteger(count) || count<1 || count>32 || !Number.isFinite(p.reach) || p.reach<0 ||
        !Number.isFinite(p.crop) || p.crop<0 || p.crop>45) throw new RangeError('Invalid gather settings');
     const {g,normal,light,albedo}=scene,n=g.width*g.height;
@@ -266,7 +215,7 @@
       return [r*Math.cos(angle),r*Math.sin(angle),Math.sqrt(1-r*r)];
     });
     const rng=random(24);
-    const panel=p.panel==='orange'?GameTricks.panelPass(scene,p,count):null;
+    const panel=p.panel==='orange'?GameTricks.panelPass(scene,p,count,table):null;
     let hits=0,rays=0,croppedHits=0;
     for(let i=0;i<n && p.reach>0;i++) {
       const j=i*3, x=i%g.width, phase=rng()*2*Math.PI;
@@ -297,60 +246,5 @@
     return {channels,hits,rays,panel,croppedHits};
   }
 
-  let well,cacheKey,indirect,smoothed;
-  function ssgi(p,reference=false,preview=false) {
-    const w=preview?192:384,h=preview?112:224,count=preview?6:p.samples;
-    const cropped=p.panel==='orange',wall=cropped && !!p.wall,probe=cropped && !reference;
-    if(well?.g.width!==w || !!well.g.wall!==wall) well=lightWell(w,h,wall);
-    const {g,light}=well;
-    const key=[w,p.reach,count,p.crop,cropped,p.probe,wall].join('/');
-    const active=(cropped || !reference) && p.gain>0;
-    if(active && cacheKey!==key) {
-      indirect=gather(well,p,count);
-      cacheKey=key;
-      smoothed=null;
-    }
-    if(active && p.blur && !smoothed) smoothed=indirect.channels.map(a=>smoothAO(g,a));
-    const c=surface(w,h),image=c.createImageData(w,h);
-    let total=0;
-    const inset=Math.floor(w*p.crop/100),panel=active && cropped?indirect.panel:null;
-    const diagnostic=panel && p.leaks;
-    for(let i=0;i<w*h;i++) {
-      const outside=i%w<inset || i%w>=w-inset;
-      for(let k=0;k<3;k++) {
-        // Filter the common screen term only. Never spread a probe across rooms.
-        const base=active?(p.blur?smoothed:indirect.channels)[k][i]:0;
-        const bounce=active && !outside ? p.gain*(base+(panel && probe?panel.fill[k][i]:0)) : 0;
-        total+=bounce;
-        const l=(p.only?0:light[3*i+k])+bounce;
-        const exposed=255*Math.sqrt(l/(1+l));
-        let output=outside ? .28*exposed : exposed;
-        if(diagnostic) {
-          const missing=probe?panel.lost[i]:panel.zeroLoss[i],extra=probe?panel.leak[i]:0;
-          output=.15*output+Math.min(1,missing*6)*[255,181,42][k]+Math.min(1,extra*6)*[252,73,157][k];
-        }
-        image.data[i*4+k]=output;
-      }
-      image.data[i*4+3]=255;
-    }
-    c.putImageData(image,0,0);
-    const rays=active?indirect.rays:0,hits=active?indirect.hits:0;
-    const stats={rays,hits,misses:rays-hits,meanBounce:total/(w*h*3),inset};
-    if(cropped) {
-      const a=panel?.stats;
-      const amount=x=>p.gain*(x||0)/(w*h);
-      Object.assign(stats,{croppedHits:panel?indirect.croppedHits:0,visible:a?.visible||0,
-        lookups:probe?a?.lookups||0:0,fills:probe?a?.fills||0:0,recovered:probe?a?.recovered||0:0,
-        edgeLeaks:probe?a?.edgeLeaks||0:0,occludedLeaks:probe?a?.occludedLeaks||0:0,
-        wallLeaks:probe?a?.wallLeaks||0:0,lostLight:amount(probe?a?.missing:a?.expected),
-        excessLight:amount(probe?a?.excess:0),expectedLight:amount(a?.expected)});
-      return painted(c,stats,['Lost light',stats.lostLight.toFixed(4),'Excess light',stats.excessLight.toFixed(4)],
-        stats.lookups.toLocaleString('en-US')+' probe reads · '+stats.fills.toLocaleString('en-US')+' fills · '+
-        stats.wallLeaks.toLocaleString('en-US')+' behind wall');
-    }
-    return painted(c,stats,['Ray hits',(rays?100*hits/rays:0).toFixed(1)+'%','Mean bounce',stats.meanBounce.toFixed(3)],
-      hits.toLocaleString('en-US')+' hits · '+(rays-hits).toLocaleString('en-US')+' misses');
-  }
-  Object.assign(GameTricks,{depthHit,viewDirection,blocksRay,tangents,gather,roverScene,contactStudy,thicknessSweep,lightWell});
-  Object.assign(GameTricks.scenes,{contact,ssgi});
+  Object.assign(GameTricks,{dot3:dot,depthHit,viewDirection,blocksRay,tangents,gather,roverScene,contactStudy,thicknessSweep,lightWell});
 })();

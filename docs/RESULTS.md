@@ -282,3 +282,17 @@ Recorded 29 December 2026. The straight rig above remains the default. On the sa
 The independent car rotated as far as 184.37° before coming back. Halving the step changed its final heading by −0.375°. The largest absolute heading change across 1,000 seeded inputs was 27.98°. With 0.20 grip on both sides at 130 km/h, the turning model still had 2.83 m/s remaining after travelling 380.65 m at 20 s.
 
 See the [report](R003.md), [path view](r003-braking.png) and [raw measurements](r003-measurements.json) for the pressure divergence, sample settings and software timings. These are game model results only.
+
+## R004 · Integration and qualification
+
+Recorded 29 December 2026 against [merged PR #9](https://github.com/QSOLKCB/GameTricks/commit/3d186d0dcf8ebae9c889c3f89c83e8c8125fcb9d). The four [portable examples](../tests/ports/) ran outside the site. All 26 labs passed the browser checks. At each tested width, 95 downloaded settings records agreed between offline HTML and the local Pages project path.
+
+| Lab | Qualification decision |
+| --- | --- |
+| 19 | Keep the reset. A 12 px jump with strip identity rejection left 4,837 affected pixels on the cut and raised continuous-flight mask error. |
+| 22 | Sharing receivers preserved both grids across the complete 32² and 256² turns. On fixed 128² footprints, a 15 cm blend reduced peak split change from 39 to 35.95 with lower shimmer and equal edge F1. Test more poses before adopting it. |
+| 23 | The off-screen blocker comparison and the original thickness sweep survived extraction into the lighting module. |
+| 24 | The larger 4,608-byte local probe still overlit the partitioned room. Keep zero fill there. |
+| 26 | Reject half-weight filtering. Worst heading drift rose to 151.32° and one stop became a cutoff. Both original sweeps reproduced their R003 results. |
+
+The [R004 report](R004.md) records the [software frame comparisons](r004-frames.csv), [trial outputs](r004-trials.json) and extra live memory. Timing variation prevents a speedup claim. Consumer and physical hardware qualification remain open.

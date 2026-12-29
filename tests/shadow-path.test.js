@@ -169,3 +169,22 @@ test('reject malformed settings before allocating maps and handle half-step ties
   expect(snapCentre(-.75,.5)).toBe(-.5);
   expect(snapCentre(.75,.5)).toBe(1);
 });
+
+test('shared receivers preserve independent grid scores, visibility and row order',()=>{
+  for(const preview of [true,false]) {
+    for(const options of [{size:32},{size:256,yaw:90,filter:true,blend:true,fit:'tight'},{path:'still'}]) {
+      const p={...turn,...options};
+      const counts=[0,0];
+      const visit=j=>(i,x,z,d,a,exact,delta,visible,crossed)=>{
+        if(!Number.isFinite(x+z+d+a+exact+delta) || (crossed && !visible))
+          throw new Error('Invalid projection');
+        counts[j]++;
+      };
+      const both=GameTricks.compareShadows(p,visit(0),visit(1),preview);
+      for(const i of [0,1]) {
+        expect(counts[i]).toBe(both[i].floorPixels);
+        expect(both[i]).toEqual(measureShadows(p,i===0,undefined,preview));
+      }
+    }
+  }
+});

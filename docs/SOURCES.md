@@ -101,3 +101,9 @@ The two-pose cut, thickness histogram, one-panel source mask, directional probe 
 The [merged R002 revision](https://github.com/QSOLKCB/GameTricks/tree/b3b9651a6de6d401b951d13e59f7ead9915294d5) supplies Lab 20's load transfer, Lab 21's synthetic slip curve and controller, Lab 26's four-wheel straight rig and the original car artwork. The references for those labs above still apply.
 
 The [planar model](../src/turn.js), vector slip law, assumed inertia, low-speed thresholds, midpoint step and seeded comparisons were developed in this repository. The [capture](r003-braking.png) shows the local browser experiment. No vehicle data or third-party simulator was imported. The [engineering report](R003.md) explains the assumptions and measured limitations.
+
+## R004 · Integration and qualification
+
+The control is [GameTricks after PR #9](https://github.com/QSOLKCB/GameTricks/tree/3d186d0dcf8ebae9c889c3f89c83e8c8125fcb9d). The four [portable examples](../tests/ports/) use the same local scripts as the workshop. The [exporter](../tools/port.js) records the committed tree and copies its [Apache 2.0 licence](../LICENSE). Preserve both and any applicable notices when sharing changes. The earlier references for R001–R003 remain in this notebook.
+
+The [partial-cut fixture](../tests/qualify_cut.py) measures the aircraft's own binary masks. The [other trials](../tests/qualify_variants.js) reuse the original turn, analytic panel, road inputs and seed 26003. No destination code, artwork, timings or privately supplied assets are included. See [R004](R004.md) for procedure and limitations.

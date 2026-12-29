@@ -1,19 +1,10 @@
 // Tyre coordinates in kN. Fx points forward, Fy points right, Fz is the load.
 (() => {
   'use strict';
-  const {surface,poly,clamp,disk,label,glow,gradient}=GameTricks;
+  const {surface,poly,tyreGrip,clamp,disk,label,glow,gradient}=GameTricks;
   const cx=350,cy=350,step=44,extent=6;
   const amber='#ffb34f', mint='#c0fa72', blue='#66cfff', text='#e0ebf4', quiet='#a0b6c9';
 
-  function tyreGrip({longitudinal,lateral,load,mu}) {
-    const limit=mu*load;
-    const request=Math.hypot(longitudinal,lateral);
-    const scale=request>limit ? limit/request : 1;
-    // Independent clamps model a common mistake when combining two axes.
-    const boxX=clamp(longitudinal,-limit,limit), boxY=clamp(lateral,-limit,limit);
-    return {limit,request,scale,fx:longitudinal*scale,fy:lateral*scale,
-      delivered:request*scale,boxX,boxY,independent:Math.hypot(boxX,boxY)};
-  }
   function gripDemand(x,y,dragging=false) {
     if(!dragging && Math.max(Math.abs(x-cx),Math.abs(y-cy))>step*extent+12) return null;
     const quantise=v=>Math.round(10*clamp(v/step,-extent,extent))/10;
@@ -114,6 +105,6 @@
         'Separate axes '+independent.toFixed(2)+' kN · Excess '+Math.max(0,independent-limit).toFixed(2)+' kN' :
         'Fx '+fx.toFixed(2)+' kN · Fy '+fy.toFixed(2)+' kN')};
   }
-  Object.assign(GameTricks,{tyreGrip,gripDemand});
+  Object.assign(GameTricks,{gripDemand});
   GameTricks.scenes.grip=grip;
 })();

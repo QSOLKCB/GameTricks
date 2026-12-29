@@ -67,10 +67,33 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 
 ## Take a technique into a game
 
+### Run a portable example
+
+From a GameTricks Git checkout, choose **shadows**, **history**, **lighting** or **vehicle** and a new directory. The [export tool](tools/port.js) reads files from the committed HEAD. It leaves pending edits alone. Run this example with Bun.
+
+```sh
+bun tools/port.js vehicle ./vehicle-port
+bun ./vehicle-port/example.mjs
+```
+
+The example checks a +790 N·m clockwise moment, a 100.81 m path and mirrored offsets. Copy the directory with its Apache 2.0 licence and source record. Import named functions from `gametricks.mjs` in a game. The generated module has a private namespace, no dependencies and no UI. The workshop itself still opens directly from disk without an export step.
+
+| Portable example | Smallest useful call and expected output | Units and failure case |
+| --- | --- | --- |
+| [Shadows](tests/ports/shadows.mjs) | `snapCentre(.31,.2)` gives 0.4. `compareShadows(p)` returns snapped then free scores for one pose. | Metres on a common light-space lattice. Positive pitch is required. A changing pitch can move an edge even after snapping. |
+| [History](tests/ports/history.mjs) | `historyWindow(40,8,'reset')` gives one sample. `cutError([1,0],[0,0])` gives one changed pixel and 0.5 mean error. | Frame indices 0–79, cuts at 0 and 40. Motion uses whole pixels. Unequal mask lengths or fractional motion invalidate the resolve. |
+| [Contacts](tests/ports/lighting.mjs) | `thicknessSweep([.05,.06,Infinity],[0,1,1])[0]` gives two misses and one false hit at 0.05 m. | One minimum gap in metres per independent blocker flag. Infinity means no candidate. An invisible blocker cannot be recovered from depth. |
+| [Probe rejection](tests/ports/lighting.mjs) | `lookupProbe('local',true,0,1,0,-1,0,0,4)` returns null and skips the read. | XYZ and reach in metres, Y up, unit world direction. The authored room test prevents this leak. Edge leaks remain. Zero fill is safer behind the partition. |
+| [Braking](tests/ports/vehicle.mjs) | `resultant` on four signed force pairs gives +790 N·m with −1,000 N forward on the front right alone. `turnRun(p,true,.001)` records the response. | FL, FR, RL, RR. Positive yaw turns right. Inputs use km/h, pedal percent and seconds. Check `stopped` and remaining m/s at cutoff. Valve decisions can change when halving the step. |
+
+The [R004 qualification report](docs/R004.md) records the tested revision, example outputs, comparison timings and rejected variants. Destination games still need their own measurements.
+
+### Source files
+
 - [Numerical kernels](src/kernels.js) expose the mesh policy, height-field intersection, quarter-car integrator, reflection vector and float32 estimates through `globalThis.GameTricks`. The [seeded tile generator](src/stone.js) needs only those kernels.
 - [Spatial maths](src/spatial.js) isolates the shutter test, ray-box intersection, nearest atlas direction and viewmodel projection. [Temporal reconstruction](src/temporal.js) keeps the native image separate from the resolve and uses it for scoring.
 - The [reflection tracer](src/reflections.js) searches a projected depth column. [Baked lighting](src/bake.js) separates the light function, map creation and lookup. [Studio lighting](src/studio.js) shares a position and normal buffer across several experiments with different visibility tests.
-- [Tyre grip](src/grip.js) exposes `tyreGrip({longitudinal, lateral, load, mu})`. Use kN for both requests and the non-negative contact load. To feed it a sample from Lab 04, divide the suspension load in newtons by 1,000.
+- [Tyre grip](src/kernels.js) exposes `tyreGrip({longitudinal, lateral, load, mu})`. Use kN for both requests and the non-negative contact load. To feed it a sample from Lab 04, divide the suspension load in newtons by 1,000.
 - [Volume integration](src/volume.js), [directional shadow maps](src/cascades.js) and [shadow history](src/reuse.js) expose separate functions for ray integration, depth sampling and temporal averaging.
 - [Vehicle dynamics](src/vehicle.js) keeps the load and ABS simulations independent of [chart rendering](src/wheels.js). Lab 20 feeds the existing spring and friction circle into a four-wheel manoeuvre. Lab 21 isolates slip control on one fixed-load corner.
 - [Shadow paths](src/shadow-path.js) expose `shadowPose`, `shadowPair`, `measureShadows` and `edgeScore`. Try `GameTricks.snapCentre(.31,.2)` for a 0.4 m centre on a 20 cm grid. Keep pitch fixed through a turn and check the [failure cases and porting example](docs/R001.md#porting). [Screen lighting](src/screen.js) shares a finite depth march between contact shadows and a one-bounce diffuse gather. The geometry reference is only used for scoring.
@@ -82,6 +105,8 @@ uv run --no-project python -m http.server 8000 --bind 127.0.0.1
 
 ## Check a change
 
+Run `uv run --no-project --with playwright==1.62.0 python -B tests/qualify.py` after the [optional Chromium setup](docs/RESULTS.md#reproduce). It runs both browser suites and compares the downloaded settings and replay links across file and HTTP. See [R004 reproduction](docs/R004.md#reproduce) for the performance and boundary checks.
+
 From the repository root, run `bun test` with Bun 1.3.6 and a C99 compiler named `cc`. The suite compiles its C test into a temporary directory. No package install is needed. The optional [browser checks](tests/browser.py) exercise the offline page or the same files under a subdirectory. See the [software-rendering command](docs/RESULTS.md#reproduce-the-software-path) and [measurements for Labs 22–26](docs/RESULTS.md#screen-lighting-and-wheel-control).
 
 ## Add a lab
@@ -91,6 +116,6 @@ From the repository root, run `bun test` with Bun 1.3.6 and a C99 compiler named
 3. Add the controls, default inputs, comparison labels and limitations to [labs.js](src/labs.js). Record the inspiration and distinguish an observed effect from a proposed implementation.
 4. Test a known case, a boundary and a failure mode. Check the exported settings and replay the scene. Before adopting it, measure on the destination engine with representative content.
 
-The [refinement roadmap](ROADMAP.md) keeps the remaining integration and qualification work in the existing experiments.
+The [refinement roadmap](ROADMAP.md) records the software qualification and outstanding destination checks.
 
 Original code and generated examples are distributed under [Apache 2.0](LICENSE). Referenced videos, papers and guides remain with their respective owners.
