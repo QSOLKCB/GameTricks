@@ -1,4 +1,4 @@
-"""Matched offline comparison runs. Pass a checkout, optionally a baseline JSON."""
+"""Pass a checkout and optional baseline JSON, or --paired BASE_TREE BRANCH_TREE."""
 import json
 import math
 from pathlib import Path
@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 VIEW = {"width": 1440, "height": 900}
 # Compare on. Render and synchronously read both complete views before the
 # divider, or one combined chart for Lab 26. Digests are outside the timer.
-RUN = """async ([id,changes,key,variant])=>{
+PREPARE = """([id,changes,key,variant])=>{
   const {surface,labs,scenes}=GameTricks;
   const lab=labs.find(l=>l.id===id), render=scenes[id];
   const settings={...Object.fromEntries(lab.fields.map(f=>[f.key,f.value])),...changes};
@@ -18,7 +18,7 @@ RUN = """async ([id,changes,key,variant])=>{
   const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
     n=>n.toString(16).padStart(2,'0')).join('');
   const path=id==='stable';
-  for(let i=-8;i<(path?64:24);i++) {
+  const frame=async i=>{
     const p={...settings};
     if(path) p.frame=(i+64)%64;
     else if(i%2) p[key]=variant;
@@ -32,8 +32,14 @@ RUN = """async ([id,changes,key,variant])=>{
     const ms=performance.now()-start;
     if(i>=0) frames.push({ms,rgba:await Promise.all(bytes.map(digest)),
       stats:await digest(new TextEncoder().encode(JSON.stringify(views.map(v=>v.stats))))});
-  }
-  return {id,settings,alternate:path?'frames 0..63':{[key]:variant},frames};
+  };
+  const result={id,settings,alternate:path?'frames 0..63':{[key]:variant},frames};
+  return {frame,result,count:path?64:24};
+}"""
+RUN = """async args=>{
+  const {frame,result,count}=(""" + PREPARE + """)(args);
+  for(let i=-8;i<count;i++) await frame(i);
+  return result;
 }"""
 
 CASES = [
@@ -46,23 +52,48 @@ CASES = [
 ]
 
 
-def profile(root):
+def open_page(browser, root):
+    page = browser.new_page(viewport=VIEW, reduced_motion="reduce", offline=True)
+    page.goto((root / "index.html").resolve().as_uri()+"#stable")
+    page.wait_for_selector("#metrics dd")
+    page.evaluate("async()=>{for(let i=0;i<30;i++) await new Promise(requestAnimationFrame)}")
+    return page
+
+
+def paired_frames(pages, case):
+    # Neighbouring samples see similar host load. Alternate which revision
+    # draws first. Each page keeps its own surfaces, scene and caches.
+    handles = [page.evaluate_handle(PREPARE, case) for page in pages]
+    try:
+        count = handles[0].evaluate("test=>test.count")
+        for i in range(-8, count):
+            for handle in (handles if i % 2 == 0 else reversed(handles)):
+                handle.evaluate("(test,i)=>test.frame(i)", i)
+        return [handle.evaluate("test=>test.result") for handle in handles]
+    finally:
+        for handle in handles:
+            handle.dispose()
+
+
+def profile(root, peer=None):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=["--disable-gpu", "--disable-webgl"])
-        page = browser.new_page(viewport=VIEW, reduced_motion="reduce", offline=True)
-        page.goto((root / "index.html").resolve().as_uri()+"#stable")
-        page.wait_for_selector("#metrics dd")
-        page.evaluate("async()=>{for(let i=0;i<30;i++) await new Promise(requestAnimationFrame)}")
-        runs = []
+        pages = [open_page(browser, root)]
+        if peer:
+            pages.append(open_page(browser, peer))
+        results = [dict(browser=browser.version, viewport=VIEW, warmup=8, runs=[]) for _ in pages]
         for case in CASES:
-            run = page.evaluate(RUN, case)
-            times = sorted(f["ms"] for f in run["frames"])
-            run.update(medianMs=statistics.median(times),
-                       p95Ms=times[math.ceil(.95*len(times))-1], worstMs=max(times))
-            runs.append(run)
-        result = dict(browser=browser.version, viewport=VIEW, warmup=8, runs=runs)
+            rows = paired_frames(pages, case) if peer else [pages[0].evaluate(RUN, case)]
+            for result, run in zip(results, rows, strict=True):
+                times = sorted(f["ms"] for f in run["frames"])
+                run.update(medianMs=statistics.median(times),
+                           p95Ms=times[math.ceil(.95*len(times))-1], worstMs=max(times))
+                result["runs"].append(run)
         browser.close()
-        return result
+        if peer:
+            compare(*results)
+            return dict(baseline=results[0], branch=results[1])
+        return results[0]
 
 
 def compare(a, b):
@@ -85,7 +116,10 @@ def compare(a, b):
 
 
 if __name__ == "__main__":
-    result = profile(Path(sys.argv[1]))
-    if len(sys.argv) > 2:
-        compare(json.loads(Path(sys.argv[2]).read_text()), result)
+    if sys.argv[1] == "--paired":
+        result = profile(Path(sys.argv[2]), Path(sys.argv[3]))
+    else:
+        result = profile(Path(sys.argv[1]))
+        if len(sys.argv) > 2:
+            compare(json.loads(Path(sys.argv[2]).read_text()), result)
     print(json.dumps(result))
