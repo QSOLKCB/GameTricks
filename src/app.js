@@ -304,7 +304,7 @@
 
   function rebuild() {
     const render = scenes[lab.id];
-    current = render(params, compare && lab.overlay);
+    current = compare && render.pair ? render.pair(params) : render(params, compare && lab.overlay);
     other = compare && !lab.overlay ? (current.reference || render(params,true)) : null;
     GameTricks.lightingUI(lab.id,params,current.stats);
     const driving=lab.id==='splitabs' && params.turning;

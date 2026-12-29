@@ -6,7 +6,7 @@ import {join} from 'node:path';
 export const ports={
   shadows:{
     files:['kernels','cascades','shadow-path'],
-    api:'snapIndex snapCentre splits cascadeIndex casterDepth rasterMap makeMap mapShadow shadowPose shadowPair scoreShadows measureShadows edgeScore'
+    api:'snapIndex snapCentre splits cascadeIndex casterDepth rasterMap makeMap mapShadow shadowPose shadowPair scoreShadows compareShadows measureShadows edgeScore'
   },
   history:{
     files:['reuse'],

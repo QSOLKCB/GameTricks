@@ -112,12 +112,11 @@
     return {found,expected,f1:precision+recall?2*precision*recall/(precision+recall):0};
   }
 
-  function scoreShadows(pair,visit,preview=false) {
-    const w=preview?240:600;
+  // A comparison shares the receiver and its reference ray only. Keep the
+  // two atlases, lookups, edge masks and all error accumulators independent.
+  function scorer(pair,visit,w,truth) {
     const {frame,snapped,current,previous,now,old,ends,overlap,filter}=pair;
-    const scale=600/w,h=350/scale,first=Math.ceil((horizon+eye*lens/far)/scale-.5);
-    const floorPixels=(h-first)*w;
-    const truth=new Uint8Array(floorPixels),actual=new Uint8Array(floorPixels);
+    const floorPixels=truth.length,actual=new Uint8Array(floorPixels);
     let pixels=0,changed=0,total=0,crossings=0,crossChanged=0,crossDelta=0,reads=0;
     let error=0,closeError=0,close=0;
     function sample(maps,i,d,x,z) {
@@ -131,50 +130,69 @@
       reads++;
       return mix(a,mapShadow(other,x,z,filter),.5*(1-gap/overlap));
     }
+    function add(index,k,x,z,d,band,exact,oldD,prevBand) {
+      const a=sample(now,band,d,x,z);
+      actual[k]=+(a>=.5);
+      error+=Math.abs(a-exact);
+      if(d<15) { close++; closeError+=Math.abs(a-exact); }
+      const visible=prevBand!==-1,crossed=visible && prevBand!==band;
+      let delta=0;
+      if(visible) {
+        delta=Math.abs(a-sample(old,prevBand,oldD,x,z));
+        total+=delta;
+        changed+=+(delta>1/255);
+        pixels++;
+        if(crossed) {
+          crossings++;
+          crossChanged+=+(delta>1/255);
+          crossDelta+=delta;
+        }
+      }
+      if(visit) visit(index,x,z,d,a,exact,delta,visible,crossed);
+    }
+    function finish() {
+      return {frame,panM:current.pan,previousM:previous.pan,snapped,
+        yawDeg:current.degrees,previousYawDeg:previous.degrees,splits:ends,overlapM:overlap,
+        stepM:now.map(m=>m.dx),originsM:now.map(m=>m.left),
+        zStepM:now.map(m=>m.dz),zOriginsM:now.map(m=>m.top),
+        mapBytes:now.reduce((sum,m)=>sum+m.depth.byteLength,0),depthReads:reads*(filter?4:1),
+        changed,pixels,shimmer:pixels?total/pixels:null,excluded:floorPixels-pixels,
+        crossings,crossChanged,crossDelta,floorPixels,mae:error/floorPixels,nearMae:closeError/close,
+        edges:edgeScore(actual,truth,w)};
+    }
+    return {add,finish};
+  }
+
+  // Consume the projection immediately, without storing full-resolution
+  // world coordinates or caching anything across camera poses.
+  function project(pair,visit,preview,other,secondVisit) {
+    const {current,previous,ends}=pair,w=preview?240:600;
+    const scale=600/w,h=350/scale,first=Math.ceil((horizon+eye*lens/far)/scale-.5);
+    const truth=new Uint8Array((h-first)*w);
+    const firstGrid=scorer(pair,visit,w,truth);
+    const secondGrid=other && scorer(other,secondVisit,w,truth);
     for(let j=first;j<h;j++) {
-      const d=eye*lens/((j+.5)*scale-horizon), band=cascadeIndex(ends,d);
+      const d=eye*lens/((j+.5)*scale-horizon),band=cascadeIndex(ends,d);
       for(let i=0;i<w;i++) {
         const u=((i+.5)*scale-300)*d/lens;
         const x=current.pan+u*current.cos+d*current.sin,z=d*current.cos-u*current.sin;
-        const a=sample(now,band,d,x,z);
-        const exact=exactShadow(x,z),k=(j-first)*w+i;
-        actual[k]=+(a>=.5);
+        const k=(j-first)*w+i,exact=exactShadow(x,z);
         truth[k]=exact;
-        error+=Math.abs(a-exact);
-        if(d<15) { close++; closeError+=Math.abs(a-exact); }
-
-        // Invert the previous pose, including the bottom of the raster.
-        const dx=x-previous.pan, oldD=dx*previous.sin+z*previous.cos;
+        const dx=x-previous.pan,oldD=dx*previous.sin+z*previous.cos;
         const lateral=dx*previous.cos-z*previous.sin;
         const visible=oldD>=Math.max(near,bottom) && oldD<=far && Math.abs(lateral)<300*oldD/lens;
-        let delta=0,crossed=false;
-        if(visible) {
-          const prevBand=cascadeIndex(ends,oldD);
-          delta=Math.abs(a-sample(old,prevBand,oldD,x,z));
-          total+=delta;
-          changed+=+(delta>1/255);
-          pixels++;
-          crossed=prevBand!==band;
-          if(crossed) {
-            crossings++;
-            crossChanged+=+(delta>1/255);
-            crossDelta+=delta;
-          }
-        }
-        if(visit) visit(j*w+i,x,z,d,a,exact,delta,visible,crossed);
+        const prevBand=visible?cascadeIndex(ends,oldD):-1;
+        firstGrid.add(j*w+i,k,x,z,d,band,exact,oldD,prevBand);
+        if(secondGrid) secondGrid.add(j*w+i,k,x,z,d,band,exact,oldD,prevBand);
       }
     }
-    return {frame,panM:current.pan,previousM:previous.pan,snapped,
-      yawDeg:current.degrees,previousYawDeg:previous.degrees,splits:ends,overlapM:overlap,
-      stepM:now.map(m=>m.dx),originsM:now.map(m=>m.left),
-      zStepM:now.map(m=>m.dz),zOriginsM:now.map(m=>m.top),
-      mapBytes:now.reduce((sum,m)=>sum+m.depth.byteLength,0),depthReads:reads*(filter?4:1),
-      changed,pixels,shimmer:pixels?total/pixels:null,excluded:floorPixels-pixels,
-      crossings,crossChanged,crossDelta,floorPixels,mae:error/floorPixels,nearMae:closeError/close,
-      edges:edgeScore(actual,truth,w)};
+    return secondGrid?[firstGrid.finish(),secondGrid.finish()]:firstGrid.finish();
   }
 
+  const scoreShadows=(pair,visit,preview=false)=>project(pair,visit,preview);
+  const compareShadows=(p,snappedVisit,freeVisit,preview=false)=>
+    project(shadowPair(p,true),snappedVisit,preview,shadowPair(p,false),freeVisit);
   const measureShadows=(p,snapped=true,visit,preview=false)=>
     scoreShadows(shadowPair(p,snapped),visit,preview);
-  Object.assign(GameTricks,{shadowPose,shadowPair,measureShadows,scoreShadows,edgeScore});
+  Object.assign(GameTricks,{shadowPose,shadowPair,measureShadows,scoreShadows,compareShadows,edgeScore});
 })();
