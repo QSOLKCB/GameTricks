@@ -1,4 +1,6 @@
 """Read one Outruin3D commit without changing the checkout. Requires WebGL."""
+import argparse
+import csv
 import json
 import math
 from pathlib import Path
@@ -16,26 +18,33 @@ VIEW = dict(width=1280, height=720)
 WARM, COUNT = 24, 120
 
 
-def sources(checkout):
-    def read(name):
-        return subprocess.check_output(["git", "-C", checkout, "show", DEST + ":" + name], text=True)
+def read(checkout, name):
+    return subprocess.check_output(["git", "-C", checkout, "show", DEST + ":" + name], text=True)
 
+
+def sources(checkout, trials):
     # Use the destination's simulation and renderer. Stop before audio and the
     # game loop. The instrumentation exists only in this page's memory.
     scripts = []
-    for path in re.findall(r'<script defer src="(src/[\w-]+\.js)"', read("index.html")):
-        scripts.append(read(path))
+    for path in re.findall(r'<script defer src="(src/[\w-]+\.js)"', read(checkout, "index.html")):
+        scripts.append(read(checkout, path))
         if path == "src/view.js":
             break
     code = "\n".join(scripts)
-    if code.count("const scale=grip(") != 1:
-        raise ValueError("Unexpected destination grip call")
-    return code.replace("const scale=grip(", "const scale=globalThis.sceneGrip(")
+    hooks = {"const scale=grip(": "const scale=globalThis.sceneGrip("}
+    if trials:
+        hooks["const scale=grip("] = "globalThis.motionContext?.(c.id,off);const scale=globalThis.sceneGrip("
+        hooks["delivered+=Math.min(demand,"] = "globalThis.captureCorner?.(i,load);delivered+=Math.min(demand,"
+        code += "\n" + Path(__file__).with_name("consumer_trials.js").read_text()
+    for original, replacement in hooks.items():
+        if code.count(original) != 1:
+            raise ValueError("Unexpected destination grip call")
+        code = code.replace(original, replacement)
+    return code
 
 
-def profile(browser, code, port, mode):
+def profile(browser, code, files, mode, scenario, keep_trace):
     page = browser.new_page(viewport=VIEW, offline=True, reduced_motion="reduce")
-    files = {"/" + name: (port / name).read_bytes() for name in ("gametricks.mjs", "example.mjs")}
 
     def serve(route):
         path = route.request.url.removeprefix("http://localhost")
@@ -51,38 +60,62 @@ def profile(browser, code, port, mode):
     page.goto("http://localhost/")
     page.add_script_tag(content=code)
     run = page.evaluate(Path(__file__).with_name("consumer.js").read_text(),
-                        dict(mode=mode, warm=WARM, count=COUNT))
+                        dict(mode=mode, warm=WARM, count=COUNT, scenario=scenario, keepTrace=keep_trace))
     page.close()
     times = sorted(run["times"])
     run.update(medianMs=statistics.median(times), p95Ms=times[math.ceil(.95*COUNT)-1], worstMs=max(times))
     return run
 
 
-def main(checkout):
-    code = sources(checkout)
+def compare(browser, code, files, scenario, trace_dir):
+    rows = []
+    for mode in ("native", "ported", "ported", "native"):
+        run = profile(browser, code, files, mode, scenario, bool(trace_dir and not rows))
+        states = run.pop("states")
+        trace = run.pop("trace", [])
+        if not rows:
+            baseline = states
+            if trace_dir:
+                if len(trace) != run["report"]["calls"]:
+                    raise ValueError("Incomplete axle trace")
+                with (trace_dir / (scenario + ".csv")).open("x", newline="") as f:
+                    writer = csv.writer(f)
+                    writer.writerow(["tick", "car", "shoulder", "mu", "support", "rearGrip",
+                                     "nativeFrontKN", "portFrontKN", "nativeRearKN", "portRearKN",
+                                     "nativeScale", "portScale"])
+                    writer.writerows(trace)
+        elif run["renderer"] != rows[0]["renderer"] or run.get("report") != rows[0].get("report"):
+            raise ValueError("Device or replay changed")
+        fields = ("acrossM", "alongM", "speedMS", "lateralMS", "slip")
+        errors = [abs(a-b) for a, b in zip(states, baseline, strict=True)]
+        run["maxStateError"] = {k: max(errors[i::len(fields)]) for i, k in enumerate(fields)}
+        if max(errors) > 1e-8:
+            raise ValueError("Divergent vehicle state")
+        rows.append(run)
+    return rows
+
+
+def main(checkout, trace_dir):
+    code = sources(checkout, trace_dir)
     with TemporaryDirectory() as temp, sync_playwright() as pw:
         port = Path(temp) / "vehicle"
         subprocess.run(["bun", "tools/port.js", "vehicle", port], cwd=ROOT, check=True, stdout=sys.stderr)
+        files = {"/" + name: (port / name).read_bytes() for name in ("gametricks.mjs", "example.mjs")}
+        if trace_dir:
+            files["/drift-driver.js"] = read(checkout, "tests/drift-driver.js")
+            trace_dir.mkdir()
         flags = ["--enable-gpu", "--use-angle=gl", "--disable-software-rasterizer"]
         browser = pw.chromium.launch(args=flags)
-        rows = []
-        for mode in ("native", "ported", "ported", "native"):
-            run = profile(browser, code, port, mode)
-            states = run.pop("states")
-            if not rows:
-                baseline = states
-            elif run["renderer"] != rows[0]["renderer"]:
-                raise ValueError("Device changed")
-            fields = ("acrossM", "alongM", "speedMS", "lateralMS", "slip")
-            errors = [abs(a-b) for a, b in zip(states, baseline, strict=True)]
-            run["maxStateError"] = {k: max(errors[i::len(fields)]) for i, k in enumerate(fields)}
-            if max(errors) > 1e-8:
-                raise ValueError("Divergent vehicle state")
-            rows.append(run)
+        trials = ["left", "right", "drift0", "drift1", "drift2"] if trace_dir else [None]
+        rows = [r for case in trials for r in compare(browser, code, files, case, trace_dir)]
         print(json.dumps(dict(destination=DEST, browser=browser.version, flags=flags, viewport=VIEW,
                               warmup=WARM, samples=COUNT, runs=rows), indent=2, allow_nan=False))
         browser.close()
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkout", type=Path)
+    parser.add_argument("--traces", type=Path, help="Run shoulder and drift trials and create this new CSV directory")
+    args = parser.parse_args()
+    main(args.checkout, args.traces)

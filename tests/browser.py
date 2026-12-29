@@ -195,6 +195,20 @@ def exercise_turn(page, width):
     page.wait_for_selector("#peaks:visible", timeout=20000)
     assert "35.33" in page.locator("#peaks").inner_text()
     assert "0.004811%" in page.locator("#peaks").inner_text()
+    page.locator("#param-band").select_option("half")
+    page.locator("#param-lines").check()
+    projected = json.loads(download(page, "#export"))
+    s = projected["measured"]
+    assert len(s["splitWidthsM"]) == 2 and max(s["splitWidthsM"]) <= .6
+    assert s["splitWidthsM"] != s["previousWidthsM"]
+    assert s["stepM"] == hard["stepM"] and abs(s["crossDelta"]-35.0508463) < 1e-6
+    page.goto(URL+projected["replay"])
+    page.reload()
+    page.wait_for_selector("#scores td")
+    assert json.loads(download(page, "#export")) == projected
+    page.locator("#param-blend").uncheck()
+    assert page.locator("#param-band").is_disabled()
+    assert json.loads(download(page, "#export"))["measured"] == hard
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
@@ -333,6 +347,20 @@ def exercise_vehicle(page, width):
     page.reload()
     page.wait_for_selector("#drive:visible")
     assert export() == timed
+    page.locator("#param-impulse").select_option("frozen")
+    locked = export()["measured"]
+    assert not locked["analytic"] and locked["trace"]["changes"] == locked["sourceTrace"]["changes"]
+    page.locator("#param-impulse").select_option("area")
+    exact = export()
+    assert exact["measured"]["analytic"] and exact["measured"]["sourceTrace"] == locked["sourceTrace"]
+    assert exact["measured"]["assisted"]["headingRad"] != locked["assisted"]["headingRad"]
+    assert "Frozen 1 ms log" in page.locator("#drive-note").inner_text()
+    page.goto(URL+exact["replay"])
+    page.reload()
+    page.wait_for_selector("#drive:visible")
+    assert export() == exact
+    page.locator("#param-impulse").select_option("feedback")
+    assert "sourceTrace" not in export()["measured"]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator("#param-case677").uncheck()
     assert swap.is_visible() and page.locator("#param-speed").is_visible()

@@ -304,3 +304,11 @@ Recorded 29 December 2026. The [follow-up report](QUALIFICATION.md) gives the ex
 - **Lab 22** · Eight of nine [turns](qualification-splits.json) passed. On the 256² quarter turn, blending over 15 cm lowered peak split change from 37 to 35.33, yet raised mean shimmer from 0.004691% to 0.004811%. Keep hard splits as the default.
 - **Lab 26** · Freezing the filtered 1 ms commands in case 677 reduced the 0.5 ms heading difference from 151.32° to 0.0135°. Across [1,000 inputs](qualification-valves.json), interpolating raw crossings reduced the worst 1 versus 0.5 ms drift from 27.98° to 1.86°. The 1 ms p95 stop grew from 208.74 to 210.82 m. Keep the original controller.
 - **Outruin3D** · With the destination's axle cap, exported loads and tyre grip agreed with 1,728 requests on Cinder Pass. The [physical GPU run](qualification-consumer.json) covered a single scene. No performance improvement is established.
+
+## Qualification after PR #11
+
+29 December 2026 · [Engineering report and reproduction](QUALIFICATION-2.md) · [Frame times](comparison-frames.csv)
+
+- **Lab 22** · All 30 [projected blends](projected-splits.json) reduced peak change while preserving edge F1. Quarter, half and whole texel widths passed the full spatial and temporal test on 5, 2 and 1 of 10 paths respectively. Each required more reads. Keep hard splits.
+- **Lab 26** · With sampled 1 ms schedules frozen, [analytic brake impulses](pressure-impulses.json) increased worst heading drift from 1.623° to 1.653° and from 0.722° to 0.750° across successive halvings. All 910 stops were retained. Live analytic feedback altered 79 sampled decision sequences at 1 ms. Keep midpoint pressure.
+- **Outruin3D** · On an RTX 5060 Ti, [two shoulder entries and three drift courses](road-grip.json) matched the game's outcomes. Maximum grip discrepancy across 24,309 requests was 3.33 × 10⁻¹⁶. Maximum axle load discrepancy was 5.33 × 10⁻¹⁵ kN. The port covers isotropic grip only.

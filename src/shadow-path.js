@@ -33,10 +33,26 @@
     return {x:(x0+x1)/2,z:(z0+z1)/2,width:x1-x0,length:z1-z0};
   }
 
+  // Project the rectangle of one ground texel onto camera depth. Use the
+  // coarser adjacent footprint and never read outside the shared margin.
+  function projectedBands(maps,{sin,cos},fraction=.5,margin=.6) {
+    if(!maps.length || !Number.isFinite(fraction) || fraction<=0 || fraction>1 ||
+       !Number.isFinite(margin) || margin<0 || !(Math.abs(Math.hypot(sin,cos)-1)<1e-12))
+      throw new RangeError('Invalid projected band');
+    const spans=maps.map(({dx,dz})=>{
+      if(!(dx>0 && dz>0 && Number.isFinite(dx+dz))) throw new RangeError('Invalid texel pitch');
+      return Math.abs(sin)*dx+Math.abs(cos)*dz;
+    });
+    return spans.slice(1).map((v,i)=>Math.min(margin,fraction*Math.max(v,spans[i])));
+  }
+  const bands={fixed:0,quarter:.25,half:.5,one:1};
+
   function shadowPair(p,snapped=true) {
+    const {band='fixed'}=p;
     const {frame,travel,path='pan',yaw=32,count,fit='fixed',blend=false,matched=false,filter=false}=p;
     const n=typeof p.size==='string' && sizes.some(size=>String(size)===p.size) ? Number(p.size) : p.size;
     if(!sizes.includes(n) || !Number.isInteger(count) || count<1 || count>4 ||
+       typeof band!=='string' || !Object.hasOwn(bands,band) ||
        !['fixed','tight'].includes(fit) || [filter,blend,matched,snapped].some(v=>typeof v!=='boolean'))
       throw new RangeError('Invalid cascade settings');
     const pose=i=>shadowPose(i,travel,path,yaw);
@@ -44,7 +60,8 @@
     // Keep the atlas margin constant in the narrow-blend experiment.
     // Switching weights must never move the texels in either pose.
     const ends=splits(count,.75), margin=(blend || matched) && count>1 ? .6 : 0;
-    const overlap=blend ? (matched ? margin/4 : margin) : 0;
+    const fraction=matched && blend && margin ? bands[band] : 0;
+    const overlap=blend ? (matched && !fraction ? margin/4 : margin) : 0;
     const turning=path==='turn' && yaw>0;
     const slices=ends.slice(1).map((end,i)=>{
       const lo=ends[i]-(i ? margin : 0),hi=end+(i<count-1 ? margin : 0);
@@ -64,7 +81,7 @@
       };
     });
     const maps=view=>!turning && !margin ? movingMaps(ends,n,view.pan,snapped) : slices.map(make=>make(view));
-    return {frame,snapped,current,previous,ends,overlap,filter,now:maps(current),old:maps(previous)};
+    return {frame,snapped,current,previous,ends,overlap,fraction,filter,now:maps(current),old:maps(previous)};
   }
 
   // This broad phase only accelerates the independent Lab 18 scoring rays.
@@ -119,6 +136,8 @@
   // two atlases, lookups, edge masks and all error accumulators independent.
   function scorer(pair,visit,w,truth) {
     const {frame,snapped,current,previous,now,old,ends,overlap,filter}=pair;
+    const widths=pair.fraction && overlap ? projectedBands(now,current,pair.fraction,overlap) : null;
+    const prior=widths && projectedBands(old,previous,pair.fraction,overlap);
     const floorPixels=truth.length,actual=new Uint8Array(floorPixels);
     let pixels=0,changed=0,total=0,crossings=0,crossChanged=0,crossDelta=0,reads=0;
     let error=0,closeError=0,close=0;
@@ -128,10 +147,13 @@
       if(!overlap) return a;
       const gap=Math.min(d-ends[i],ends[i+1]-d);
       if(gap>=overlap) return a;
-      const other=maps[i+(d-ends[i]<overlap?-1:1)];
+      const lower=d-ends[i]<overlap;
+      const other=maps[i+(lower?-1:1)];
       if(!other) return a;
+      const width=widths?(maps===now?widths:prior)[lower?i-1:i]:overlap;
+      if(gap>=width) return a;
       reads++;
-      return mix(a,mapShadow(other,x,z,filter),.5*(1-gap/overlap));
+      return mix(a,mapShadow(other,x,z,filter),.5*(1-gap/width));
     }
     function add(index,k,x,z,d,band,exact,oldD,prevBand) {
       const a=sample(now,band,d,x,z);
@@ -155,7 +177,8 @@
     }
     function finish() {
       return {frame,panM:current.pan,previousM:previous.pan,snapped,
-        yawDeg:current.degrees,previousYawDeg:previous.degrees,splits:ends,overlapM:overlap,
+        yawDeg:current.degrees,previousYawDeg:previous.degrees,splits:ends,overlapM:widths?Math.max(...widths):overlap,
+        ...(widths?{splitWidthsM:widths,previousWidthsM:prior}:{}),
         stepM:now.map(m=>m.dx),originsM:now.map(m=>m.left),
         zStepM:now.map(m=>m.dz),zOriginsM:now.map(m=>m.top),
         mapBytes:now.reduce((sum,m)=>sum+m.depth.byteLength,0),depthReads:reads*(filter?4:1),
@@ -197,5 +220,5 @@
     project(shadowPair(p,true),snappedVisit,preview,shadowPair(p,false),freeVisit);
   const measureShadows=(p,snapped=true,visit,preview=false)=>
     scoreShadows(shadowPair(p,snapped),visit,preview);
-  Object.assign(GameTricks,{shadowPose,shadowPair,measureShadows,scoreShadows,compareShadows,edgeScore});
+  Object.assign(GameTricks,{shadowPose,shadowPair,measureShadows,scoreShadows,compareShadows,edgeScore,projectedBands});
 })();

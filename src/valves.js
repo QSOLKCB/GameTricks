@@ -41,7 +41,7 @@
     }
   }
 
-  function valveRun(p,dt=.001,mode='sampled',replay) {
+  function valveRun(p,dt=.001,mode='sampled',replay,analytic=false) {
     if(!modes.includes(mode)) throw new RangeError('Unknown timing mode');
     if(replay!==undefined) validate(replay,p.pair);
     const filtered=mode==='filtered' || mode==='filteredLinear';
@@ -82,7 +82,7 @@
         trace.changes.push(change);
       }
     }
-    const run=turnRun(p,true,dt,command);
+    const run=turnRun(p,true,dt,command,analytic);
     // A frozen schedule is open loop. Beyond the log hold the last valve
     // state explicitly and expose any difference in the run length.
     return {...run,trace,extraTicks:replay?trace.ticks-replay.ticks:0};

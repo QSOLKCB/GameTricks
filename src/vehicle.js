@@ -48,7 +48,8 @@
     if(speed<1.5 || s<target-.03) return false;
     return s>target+.03 || previous;
   }
-  const brakePressure=(pressure,release,pedal,dt)=>clamp(pressure+dt*(release?-9:4),0,pedal);
+  const pressureRate=release=>release?-9:4;
+  const brakePressure=(pressure,release,pedal,dt)=>clamp(pressure+dt*pressureRate(release),0,pedal);
   // Never round a requested physics step to a different controller rate.
   function controlTicks(dt) {
     const n=Math.round(.01/dt);
@@ -94,6 +95,6 @@
       releases,peakSlip,finalSpeed:speed,dt};
     return {samples,stats};
   }
-  GameTricks.corner={mass,g,radius,inertia,track,wheelbase,releaseValve,brakePressure,controlTicks};
+  GameTricks.corner={mass,g,radius,inertia,track,wheelbase,height,releaseValve,pressureRate,brakePressure,controlTicks};
   Object.assign(GameTricks,{wheelLoads,loadRun,brakeCurve,brakeRun});
 })();

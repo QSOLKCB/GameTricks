@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const {clamp,corner,brakeCurve,wheelLoads,updateValves}=GameTricks;
-  const {mass,g,radius,inertia,track,wheelbase,brakePressure,controlTicks}=corner;
+  const {mass,g,radius,inertia,track,wheelbase,pressureRate,brakePressure,controlTicks}=corner;
   const M=4*mass, a=wheelbase/2, b=track/2;
   const model=Object.freeze({massKg:M,yawInertiaKgM2:2200,wheelbaseM:wheelbase,trackM:track,
     slipFloorMS:4,restMS:.02,controllerS:.01,cutoffS:20,steerRad:0});
@@ -63,15 +63,38 @@
     return brakePressure(atSwitch,w.release,demand,duration-before);
   }
 
-  function midpoint(s,wheels,demand,dt,elapsed) {
+  // Integrate a linear segment up to saturation and the flat part after.
+  // The units are normalised pressure × seconds. Multiplying by 2200 N·m
+  // gives available angular impulse, subject to the rim's no-reversal rule.
+  function segmentArea(p,release,limit,dt) {
+    const slope=pressureRate(release),bound=release?0:limit;
+    const t=Math.min(dt,(bound-p)/slope);
+    return t*(p+.5*slope*t)+(dt-t)*bound;
+  }
+  function area(p,release,limit,dt,delay) {
+    if(delay<=0) return segmentArea(p,release,limit,dt);
+    if(delay>=dt) return segmentArea(p,!release,limit,dt);
+    const split=brakePressure(p,!release,limit,delay);
+    return segmentArea(p,!release,limit,delay)+segmentArea(split,release,limit,dt-delay);
+  }
+  function pressureImpulse(p,release,limit,dt,delay=0) {
+    if(typeof release!=='boolean' || ![p,limit,dt,delay].every(Number.isFinite) ||
+       p<0 || p>limit || limit>1 || dt<0 || dt>model.controllerS ||
+       delay<0 || delay>model.controllerS) throw new RangeError('Invalid pressure interval');
+    return area(p,release,limit,dt,delay);
+  }
+
+  function midpoint(s,wheels,demand,dt,elapsed,analytic) {
     const h=dt/2;
     for(const w of wheels) contactForce(w,s,w.rim);
     const start=resultant(wheels);
     const mid={u:s.u+h*(start.fx/M+s.yaw*s.v),v:s.v+h*(start.fy/M-s.yaw*s.u),
       yaw:s.yaw+h*start.moment/model.yawInertiaKgM2};
     for(const w of wheels) {
-      const pressure=ramp(w,demand,elapsed,h);
-      const rim=brakeRim(w,(w.pressure+pressure)/2,h);
+      const delay=(w.delayS??0)-elapsed;
+      const pressure=analytic?area(w.pressure,w.release,demand,dt,delay)/dt:ramp(w,demand,elapsed,h);
+      const half=analytic?area(w.pressure,w.release,demand,h,delay)/h:(w.pressure+pressure)/2;
+      const rim=brakeRim(w,half,h);
       contactForce(w,mid,rim);
       w.rim=brakeRim(w,pressure,dt);
       w.pressure=ramp(w,demand,elapsed,dt);
@@ -82,12 +105,12 @@
     return {...f,bodyFx:f.fx,fx:c*f.fx-d*f.fy,fy:d*f.fx+c*f.fy};
   }
 
-  function turnRun(p,abs,dt=.001,controller=updateValves) {
+  function turnRun(p,abs,dt=.001,controller=updateValves,analytic=false) {
     const interval=controlTicks(dt);
     if(interval<10 || ![p.speed,p.pedal,p.left,p.right].every(Number.isFinite) ||
        p.speed<0 || p.speed>130 || p.pedal<0 || p.pedal>100 ||
        Math.min(p.left,p.right)<.1 || Math.max(p.left,p.right)>1.2 ||
-       ![abs,p.transfer,p.pair].every(v=>typeof v==='boolean'))
+       ![abs,p.transfer,p.pair,analytic].every(v=>typeof v==='boolean'))
       throw new RangeError('Invalid split-road inputs or step above 1 ms');
     const speed=p.speed/3.6,samples=[];
     const s={u:speed,v:0,speed,yaw:0,heading:0,x:0,y:0,distance:0};
@@ -119,7 +142,7 @@
         if(slip(w)>=.99) w.lock+=dt;
         w.load=1000*loads[j];
       }
-      force=midpoint(s,wheels,p.pedal/100,dt,i%interval*dt);
+      force=midpoint(s,wheels,p.pedal/100,dt,i%interval*dt,analytic);
       advanceBody(s,force,dt);
       peak=Math.max(peak,Math.abs(force.moment));
       peakBrake=Math.max(peakBrake,Math.abs(force.braking));
@@ -166,5 +189,5 @@
     }
     return null;
   }
-  Object.assign(GameTricks,{turnRun,turnModel:model,resultant,advanceBody,stepDrift,firstPressureSplit});
+  Object.assign(GameTricks,{turnRun,turnModel:model,resultant,advanceBody,stepDrift,firstPressureSplit,pressureImpulse});
 })();

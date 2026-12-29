@@ -1,7 +1,7 @@
 // Loaded by profile_consumer.py in the destination page, without the site UI.
-async ({mode,warm,count})=>{
+async ({mode,warm,count,scenario,keepTrace})=>{
   await import('/example.mjs');
-  const {tyreGrip,wheelLoads,revision,turnModel}=await import('/gametricks.mjs');
+  const {raceGrip,revision}=await import('/gametricks.mjs');
   const canvas=document.querySelector('#road');
   const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true});
   const info=gl?.getExtension('WEBGL_debug_renderer_info');
@@ -25,19 +25,7 @@ async ({mode,warm,count})=>{
     remove(b);
   };
 
-  // In this race, tyre requests are acceleration per corner. Use kN on
-  // a 1280 kg chassis. Preserve the game's 20..80% axle limit and downforce.
-  function grip(ax,ay,mu,support,rear=1,probe,cap=true) {
-    if(probe) throw new Error('Flag Run uses a different lateral budget');
-    const g=9.81*support,limit=.3*turnModel.wheelbaseM/.54;
-    const loads=wheelLoads(cap?Ruin.clamp(-ax/g,-limit,limit):-ax/g,ay/g);
-    const k=turnModel.massKg/4000;
-    const demand=Math.hypot(ax,ay)*k;
-    let total=0;
-    for(let i=0;i<4;i++) total+=tyreGrip({longitudinal:ax*k,lateral:ay*k,
-      load:loads[i]*support,mu:mu*(i>=2?rear:1)}).delivered;
-    return demand?total/(4*demand):1;
-  }
+  const grip=(...args)=>raceGrip(...args).scale;
   // An unadapted Lab 20 load calculation misses the destination's axle cap.
   const brake=[-17,0,1.14,1,1,null];
   const boundary={native:Ruin.grip(...brake),ported:grip(...brake),uncapped:grip(...brake,false)};
@@ -51,24 +39,27 @@ async ({mode,warm,count})=>{
     for(const c of state.cars) c.v=31;
     return state;
   };
-  const step=(state,i)=>{
+  const controlStep=(state,i)=>{
     const brake=i>=54 && i<100;
     const input={gas:!brake,brake,steer:i<36 ? 0 : i<70 ? .6 : i<98 ? -.55 : 0};
     for(let k=0;k<2;k++) Ruin.step(state,input);
   };
-  // Verify every demand before timing. The independent game code is the oracle.
+  const trial=scenario?await prepareTrial(scenario,raceGrip,keepTrace):null;
   let calls=0,maxScaleError=0;
-  globalThis.sceneGrip=(...args)=>{
-    const expected=Ruin.grip(...args);
-    maxScaleError=Math.max(maxScaleError,Math.abs(grip(...args)-expected));
-    calls++;
-    return expected;
-  };
-  const control=create();
-  for(let i=0;i<warm+count;i++) step(control,i);
-  if(calls!==12*(warm+count) || !(maxScaleError<=1e-12)) throw new Error('Grip mismatch');
-  const game=create(),times=[],states=[];
+  if(!trial) {
+    globalThis.sceneGrip=(...args)=>{
+      const expected=Ruin.grip(...args);
+      maxScaleError=Math.max(maxScaleError,Math.abs(grip(...args)-expected));
+      calls++;
+      return expected;
+    };
+    const control=create();
+    for(let i=0;i<warm+count;i++) controlStep(control,i);
+    if(calls!==12*(warm+count) || !(maxScaleError<1e-12)) throw new Error('Grip mismatch');
+  }
   globalThis.sceneGrip=mode==='native'?Ruin.grip:grip;
+  const {game,step}=trial?trial.prepare(warm,count):{game:create(),step:controlStep};
+  const times=[],states=[];
   const pixels=new Uint8Array(innerWidth*innerHeight*4);
   for(let i=0;i<warm+count;i++) {
     const start=performance.now();
@@ -82,6 +73,7 @@ async ({mode,warm,count})=>{
   if(gl.getError() || gl.isContextLost() || !states.every(Number.isFinite) ||
      gl.drawingBufferWidth!==innerWidth || gl.drawingBufferHeight!==innerHeight ||
      !pixels.some((v,i)=>i%4!==3 && v!==pixels[i%4])) throw new Error('Invalid race frame');
-  return {mode,revision,renderer,calls,maxScaleError,boundary,peakBufferBytes,
+  return {mode,revision,renderer,boundary,peakBufferBytes,
+    ...(trial?{report:trial.report,trace:trial.trace}:{calls,maxScaleError}),
     readbackBytes:pixels.byteLength,samples:gl.getParameter(gl.SAMPLES),times,states};
 }

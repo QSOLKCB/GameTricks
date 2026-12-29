@@ -64,8 +64,16 @@ GAMETRICKS-R004 · Integration and qualification · [Implemented and qualified l
 - [x] Repeat the 15 cm Lab 22 comparison at 32², 64² and 256² with turns of 15°, 45° and 90°. Eight pairs met all three conditions on identical footprints. At 256² and 90° the peak fell and edge F1 held, but mean shimmer rose. Keep the original default.
 - [x] Replay Lab 26 case 677 from seed 26003 with logged valve times. Test interpolated crossings on the full set. The raw signal kept the 10 ms period and every stop outcome and reduced worst heading drift. The p95 stop grew by 2.08 m, so retain sampled control.
 
+### Qualification after PR #11
+
+[Measurements, acceptance tests and reproduction](docs/QUALIFICATION-2.md)
+
+- [x] Lab 22 · Test three projected texel widths on the same ten paths. All lowered peak split change and held edge F1. None avoided increases in mean shimmer and floor MAE across every path. All cost extra reads. Keep hard splits.
+- [x] Lab 26 · Replay each logged schedule with analytic pressure impulses. All frozen changes retained their 100 Hz timing and stop identities. No controller lowered maximum heading drift at both halvings with no longer p95 stop at any step. Keep midpoint integration.
+- [x] Destination · Trace both axles through two shoulder entries and three Switchback Drift courses with reduced rear grip. All 24,309 grip requests agreed within 10⁻¹² and the same inputs gave matching outcomes. The port excludes Flag Run.
+
 ### Next qualification experiments
 
-- Lab 22 · Test a transition width tied to projected texel size on the same ten paths. Require lower peak split change, no higher mean shimmer or floor MAE and no lower edge F1 on every path. Compare depth reads too.
-- Lab 26 · Separate pressure integration from command delay by replaying each logged schedule with analytic pressure impulses. Require lower maximum heading drift at both halvings, unchanged 100 Hz decisions and stop identities, and no longer p95 stop at any step.
-- Destination · Repeat the grip substitution across shoulder entries and Switchback Drift with reduced rear grip. Trace each axle load and require grip disagreement below 10⁻¹² and matching outcomes with the same driver input. Leave Flag Run's optional anisotropic tyre budget out until it has its own fixture.
+- Lab 22 · Freeze each projected quarter-texel width at its median for the path to isolate changes in the blend weights due to yaw. Use the same ten paths and fixed margins. Require lower peak split change than hard splits, no higher mean shimmer or floor MAE, no lower edge F1 and no more reads than the moving quarter-texel trial on each path.
+- Lab 26 · Check the effect of lagged pitch transfer in cases 125 and 293. Compare a midpoint load estimate with the current loads on the frozen sampled logs, then rerun all 1,000 inputs with live ABS. Require conserved load, lower maximum heading drift at both halvings, identical 100 Hz commands and stop identities, and no p95 stop increase at any step.
+- Destination · Build a separate Flag Run fixture before supporting anisotropic grip. Replay the same inputs with unit and non-unit lateral multipliers. Check the unit case against the isotropic port. Require unchanged axle loads for identical demands, scale, capacity and utilisation errors below 10⁻¹² against the game and identical outcomes. Inject a fault that scales lateral load transfer too.
