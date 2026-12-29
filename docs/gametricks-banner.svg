@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420" width="1600" height="420"
+     role="img" aria-labelledby="title description">
+  <title id="title">GameTricks v1.0.0 — THE GAUNTLET</title>
+  <desc id="description">A lime sports car rounds an alpine bend at sunset. A comparison slider divides the shaded peaks from their triangular wireframe.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#11162b"/>
+      <stop offset=".28" stop-color="#533971"/>
+      <stop offset=".57" stop-color="#ff8667"/>
+      <stop offset=".82" stop-color="#ffc367"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#ffdf80" stop-opacity=".93"/>
+      <stop offset=".42" stop-color="#ff7853" stop-opacity=".52"/>
+      <stop offset="1" stop-color="#ff4e74" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff7b0"/>
+      <stop offset=".5" stop-color="#ffbf62"/>
+      <stop offset="1" stop-color="#ff5575"/>
+    </linearGradient>
+    <linearGradient id="rock" x2=".2" y2="1">
+      <stop stop-color="#615184"/>
+      <stop offset="1" stop-color="#171a36"/>
+    </linearGradient>
+    <linearGradient id="mesh" x2="0" y2="1">
+      <stop stop-color="#c0fa72"/>
+      <stop offset="1" stop-color="#3dc8c1"/>
+    </linearGradient>
+    <linearGradient id="road" x2="0" y2="1">
+      <stop stop-color="#b06572"/>
+      <stop offset=".4" stop-color="#44334e"/>
+      <stop offset="1" stop-color="#161629"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop stop-color="#0e1012"/>
+      <stop offset=".54" stop-color="#101218"/>
+      <stop offset=".72" stop-color="#121420" stop-opacity=".91"/>
+      <stop offset="1" stop-color="#121420" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="disc"><circle cx="976" cy="172" r="98"/></clipPath>
+    <clipPath id="split"><path d="M1308 0h292v420h-292z"/></clipPath>
+    <path id="ridge" d="M966 273 1086 164 1120 156 1210 54 1265 116 1298 134 1350 182 1416 135 1436 139 1497 82 1523 115 1554 126 1600 173V312H966Z"/>
+    <g id="fir">
+      <path d="M0 0-8 24-4 22-14 43-8 41-19 63H19L8 41 14 43 4 22 8 24Z"/>
+    </g>
+  </defs>
+
+  <!-- The shaded side of the comparison -->
+  <path fill="#0e1012" d="M0 0h1600v420H0z"/>
+  <path fill="url(#sky)" d="M400 0h1200v420H400z"/>
+  <ellipse fill="url(#haze)" cx="975" cy="177" rx="328" ry="224"/>
+  <path stroke="#ffe4cc" stroke-width="3" stroke-linecap="round" d="M774 42h.1m75 35h.1m42-53h.1m208 20h.1m24 47h.1m153-51h.1"/>
+  <g clip-path="url(#disc)" fill="url(#sun)">
+    <path d="M876 74h200v89H876zM876 166h200v14H876zM876 185h200v12H876zM876 204h200v10H876zM876 222h200v8H876zM876 240h200v6H876z"/>
+  </g>
+  <path fill="#fff6d2" opacity=".4" d="M709 137h176l63 4H791zM1010 114h116l-37 3h-80zM907 168H728l53-4h98z"/>
+  <path fill="#a05377" d="M600 240 815 138 936 226 963 209 985 217 1044 163 1069 177 1210 139V330H600Z"/>
+  <path fill="#52365e" d="M548 260 718 121 789 198 812 179 901 232 943 236 1001 268 1095 278V332H548Z"/>
+  <path fill="#302646" d="M611 252 774 174 816 218 856 230 916 266 1001 270 1098 293H611Z"/>
+  <use href="#ridge" fill="url(#rock)"/>
+  <path fill="#f4957b" d="M966 273 1086 164 1120 156 1210 54 1164 151 1124 194 1095 189Z"/>
+  <path fill="#ffcd92" d="M1210 54 1164 151 1170 117 1139 150Z"/>
+  <path fill="#fff1c2" d="M1210 54 1265 116 1220 94 1225 128 1199 101 1175 128Z"/>
+  <path fill="#95729b" d="M1220 94 1265 116 1298 134 1350 182 1268 155 1225 128Z"/>
+  <path fill="#49365f" d="M1220 94 1268 155 1318 246 1234 183Z"/>
+  <path fill="#372e56" d="M1199 101 1225 128 1234 183 1168 221 1186 160Z"/>
+  <path fill="#b86a81" d="M1164 151 1199 101 1186 160 1168 221 1132 258Z"/>
+  <path fill="#683e66" d="M1124 194 1164 151 1094 243 1024 264Z"/>
+  <path fill="#75456c" d="M1168 221 1234 183 1180 258Z"/>
+  <path fill="#242040" d="M1096 281 1210 230 1244 222 1295 176 1350 182 1400 287Z"/>
+
+  <!-- The same silhouette with the triangulation exposed -->
+  <g clip-path="url(#split)">
+    <path fill="#111f2b" d="M1308 0h292v310h-292z"/>
+    <path stroke="#22404a" stroke-width="1.5" d="M1308 42H1600M1308 90H1600M1308 138H1600M1356 0V180M1404 0V180M1452 0V180M1500 0V180M1548 0V180M1596 0V180"/>
+    <use href="#ridge" fill="#112b34" stroke="url(#mesh)" stroke-width="3"/>
+    <path fill="#205052" d="M1497 82 1436 139 1453 179Z M1350 182 1366 216 1416 135Z M1523 115 1535 177 1554 126Z M1433 242 1492 196 1541 236Z"/>
+    <path stroke="url(#mesh)" fill="none" stroke-width="1.8" stroke-linejoin="round"
+          d="M1298 134 1333 211 1350 182 1366 216 1416 135 1453 179 1436 139 1402 197 1453 179 1497 82 1492 196 1523 115 1535 177 1554 126 1573 204 1600 173
+             M1293 171 1333 211 1366 216 1402 197 1433 242 1453 179 1492 196 1535 177 1573 204 1600 221
+             M1294 236 1333 211 1348 266 1366 216 1382 260 1402 197 1416 135
+             M1348 266 1382 260 1433 242 1492 196 1541 236 1535 177 1523 115
+             M1433 242 1541 236 1573 204 1584 265 1541 236 1498 275 1433 242 1463 278 1382 260"/>
+  </g>
+
+  <!-- Tree line and the split control -->
+  <g fill="#12182b">
+    <path d="M500 245 800 234 961 286 1080 281 1212 257 1398 239 1600 217V420H500Z"/>
+    <use href="#fir" transform="translate(872 204) scale(1.25)"/>
+    <use href="#fir" transform="translate(901 223) scale(.95)"/>
+    <use href="#fir" transform="translate(929 252) scale(.57)"/>
+    <use href="#fir" transform="translate(951 249) scale(.66)"/>
+    <use href="#fir" transform="translate(968 261) scale(.5)"/>
+    <use href="#fir" transform="translate(1164 245) scale(.41)"/>
+    <use href="#fir" transform="translate(1188 228) scale(.63)"/>
+    <use href="#fir" transform="translate(1207 238) scale(.44)"/>
+    <use href="#fir" transform="translate(1240 210) scale(.8)"/>
+    <use href="#fir" transform="translate(1264 223) scale(.64)"/>
+    <use href="#fir" transform="translate(1400 209) scale(.63)"/>
+    <use href="#fir" transform="translate(1429 192) scale(.83)"/>
+    <use href="#fir" transform="translate(1452 196) scale(.79)"/>
+    <use href="#fir" transform="translate(1484 173) scale(1.1)"/>
+    <use href="#fir" transform="translate(1548 146) scale(1.5)"/>
+    <use href="#fir" transform="translate(1594 101) scale(2.1)"/>
+  </g>
+  <path stroke="#f6f7f9" stroke-width="3" d="M1308 0V273"/>
+  <circle cx="1308" cy="165" r="26" fill="#0e1012" stroke="#f6f7f9" stroke-width="3"/>
+  <path d="m1300 156-9 9 9 9m16-18 9 9-9 9" stroke="#c0fa72" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <!-- Road surface, barrier and lane markers -->
+  <path fill="#392a49" d="M550 266 1094 278 1600 245V420H550Z"/>
+  <path fill="url(#road)" d="M1122 277C1008 293 830 301 740 420H1600V318C1448 295 1051 301 1136 277Z"/>
+  <path fill="#fbb38b" d="M1122 277C1015 295 848 306 792 420H756C828 303 1013 294 1122 277Z"/>
+  <path fill="#ff905d" d="M1136 277C1052 295 1423 291 1600 313V335C1410 298 1041 300 1136 277Z"/>
+  <path fill="#ffebc8" d="m1084 287 10-3 5 1-9 3zM1058 302l9-1 1 6-12 2zM1079 328l18-3 47 20-31 7zM1178 386l48-13 116 47h-95z"/>
+  <path stroke="#201c30" stroke-width="8" d="M1260 273v17m110-23v26m164-39v50"/>
+  <path fill="#b8a1b0" d="M1135 278 1600 240v23l-465 17z"/>
+  <path fill="#f7ceaa" d="M1135 278 1600 238v6z"/>
+  <path fill="#ff6555" d="m1488 250 59-5v14l-59 2zm-164 13 29-2v7l-29 2zm-87 8 15-2v5l-15 1z"/>
+
+  <!-- Rear three-quarter view -->
+  <g transform="translate(1167 302)">
+    <path fill="#130f23" d="M-35 53 128 39 309 83 166 99Z"/>
+    <path fill="#0d0f1c" d="M5 35 24 20 157 36 203 55 199 84 165 87 153 80 100 82 78 76 62 77 53 69 17 61 6 61Z"/>
+    <path fill="#a2db55" d="M0 48 4 30 43 19 72 1 142 2 180 28 204 35 200 64 73 63 62 46 56 48 51 63 20 54 18 40 12 40 7 50Z"/>
+    <path fill="#e1ff8d" d="M3 32 43 19 72 1 142 2 180 28 204 35 71 36 47 26Z"/>
+    <path fill="#222540" d="M50 20 73 5 79 5 67 23ZM76 23 86 6 140 6 170 27Z"/>
+    <path fill="#526080" d="M86 6 140 6 150 13 82 12Z"/>
+    <path fill="#55762f" d="M22 39 52 43 47 60 25 54Z"/>
+    <path fill="#101524" d="M67 41 204 39 201 62 77 61ZM47 21 193 20 213 24 63 27Z"/>
+    <path stroke="#161a27" stroke-width="5" d="M91 25v10m87-10v10"/>
+    <path fill="#ff395e" d="M73 45h47l3 9H79ZM151 45H199L196 55H148Z"/>
+    <path stroke="#ffd5a8" stroke-width="3" d="M79 48h35m43 0h38"/>
+    <path fill="#76758c" d="M127 50h18v7h-18zM101 68h10v4h-10zm68 0h10v4h-10z"/>
+    <path fill="#c0fa72" d="m77 61 123 1v4l-116-1zM94 78l90 1-6 3H99Z"/>
+    <path fill="#ff3960" opacity=".57" d="M75 50h46l193 62h-39zM154 51h43l255 29v19z"/>
+  </g>
+
+  <!-- Masthead and the repository's stacked-layer mark -->
+  <path fill="url(#shade)" d="M0 0h930v420H0z"/>
+  <g transform="translate(73 72)" fill="none" stroke="#c0fa72" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6">
+    <path d="M18 2 33 10.5 18 19 3 10.5Z" fill="#c0fa72"/>
+    <path d="M3 17.8 18 26.3 33 17.8M3 25.2 18 33.8 33 25.2"/>
+  </g>
+  <g font-family="Arial, 'Liberation Sans', sans-serif" font-weight="700" fill="#f6f7f9">
+    <text x="133" y="101" font-size="29" letter-spacing="4">QSOL-IMC</text>
+    <text x="66" y="248" font-size="137" letter-spacing="-7">Game<tspan fill="#c0fa72">Tricks</tspan></text>
+    <path fill="#c0fa72" d="M76 318h62v6H76z"/>
+    <text x="162" y="334" font-size="38" letter-spacing="7">THE GAUNTLET</text>
+  </g>
+  <text x="360" y="101" fill="#c0fa72" font-family="'Liberation Mono', monospace" font-size="28" letter-spacing="2">v1.0.0</text>
+</svg>
