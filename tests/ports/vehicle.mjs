@@ -1,0 +1,12 @@
+// Order FL, FR, RL, RR. Signed newtons, clockwise positive.
+import {resultant,turnRun,stepDrift} from './gametricks.mjs';
+
+const zero={fx:0,fy:0};
+const force=resultant([zero,{fx:-1000,fy:0},zero,zero]);
+const p={speed:100,pedal:100,left:.28,right:.92,pair:false,transfer:true};
+const a=turnRun(p,true).stats,b=turnRun({...p,left:p.right,right:p.left},true).stats;
+const delta=stepDrift(a,turnRun(p,true,.0005).stats);
+if(force.moment!==790 || !a.stopped || a.lateralM!==-b.lateralM ||
+   a.distanceM.toFixed(2)!=='100.81' || Math.abs(delta.headingRad)>.02)
+  throw new Error('Braking mismatch');
+console.log('790 N·m clockwise, 100.81 m path, mirrored offsets');
