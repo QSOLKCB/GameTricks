@@ -2,10 +2,10 @@
 (() => {
   'use strict';
   const {clamp,brakeCurve,wheelLoads,corner}=GameTricks;
-  const {mass,g,radius:r,inertia,track,releaseValve,brakePressure}=corner;
+  const {mass,g,radius:r,inertia,track,releaseValve,brakePressure,controlTicks}=corner;
 
   function tractionRun(p,assisted,dt=.001) {
-    const interval=Math.round(.01/dt), demand=p.throttle/100, samples=[];
+    const interval=controlTicks(dt), demand=p.throttle/100, samples=[];
     let v=5,omega=v/r,x=0,angle=0,drive=0,cut=false,cuts=0,peak=0,spinTime=0;
     // Normalise by the faster surface for a bounded driving slip.
     const slip=()=>clamp(1-v/Math.max(v,r*omega));
@@ -49,8 +49,19 @@
     return decel;
   }
 
+  // Decide all four valves from the preceding state before pairing axles.
+  function updateValves(wheels,slip,speed,pair) {
+    const release=wheels.map(w=>releaseValve(w.release,slip(w),.15,speed));
+    for(let j=0;j<4;j++) {
+      const open=release[j] || (pair && release[j^1]);
+      if(open && !wheels[j].release) wheels[j].cycles++;
+      wheels[j].release=open;
+    }
+  }
+
   function splitRun(p,abs,dt=.001) {
-    const interval=Math.round(.01/dt),duration=20,pedal=p.pedal/100,samples=[];
+    if(p.turning) return GameTricks.turnRun(p,abs,dt);
+    const interval=controlTicks(dt),duration=20,pedal=p.pedal/100,samples=[];
     let v=p.speed/3.6,x=0,moment=0,peakMoment=0,decel=0;
     const wheels=[p.left,p.right,p.left,p.right].map(mu=>({
       mu,omega:v/r,pressure:0,release:false,cycles:0,load:mass*g,force:0,lock:0
@@ -63,14 +74,7 @@
     for(let i=0;i<Math.round(duration/dt) && v>0;i++) {
       // Quasi-static pitch response to the preceding step's deceleration.
       const loads=wheelLoads(p.transfer?decel/g:0,0);
-      if(i%interval===0 && abs) {
-        const release=wheels.map(w=>releaseValve(w.release,slip(w),.15,v));
-        for(let j=0;j<4;j++) {
-          const open=release[j] || (p.pair && release[j^1]);
-          if(open && !wheels[j].release) wheels[j].cycles++;
-          wheels[j].release=open;
-        }
-      }
+      if(i%interval===0 && abs) updateValves(wheels,slip,v,p.pair);
       for(let j=0;j<4;j++) {
         const w=wheels[j],s=slip(w);
         if(s>=.99) w.lock+=dt;
@@ -104,5 +108,5 @@
       finalSpeed:v,peakMomentNm:peakMoment,lockTimeS:wheels.map(w=>w.lock),
       releases:wheels.map(w=>w.cycles),dt}};
   }
-  Object.assign(GameTricks,{tractionRun,splitRun,solveForces});
+  Object.assign(GameTricks,{tractionRun,splitRun,solveForces,updateValves});
 })();
