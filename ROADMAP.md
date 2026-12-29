@@ -72,8 +72,16 @@ GAMETRICKS-R004 · Integration and qualification · [Implemented and qualified l
 - [x] Lab 26 · Replay each logged schedule with analytic pressure impulses. All frozen changes retained their 100 Hz timing and stop identities. No controller lowered maximum heading drift at both halvings with no longer p95 stop at any step. Keep midpoint integration.
 - [x] Destination · Trace both axles through two shoulder entries and three Switchback Drift courses with reduced rear grip. All 24,309 grip requests agreed within 10⁻¹² and the same inputs gave matching outcomes. The port excludes Flag Run.
 
+### Qualification after PR #12
+
+[Measurements, acceptance tests and reproduction](docs/QUALIFICATION-3.md)
+
+- [x] Lab 22 · Freeze the quarter-texel half-width at its path median per split. Seven paths passed. All ten lowered the hard-split peak and cost fewer reads than moving widths. One raised floor error and two raised shimmer. Keep hard splits.
+- [x] Lab 26 · Reproduce cases 125 and 293 and test midpoint load transfer. The 1,000 frozen ABS runs passed both halvings. Live ABS kept the stop identities but changed 333 command sequences at 1 ms. Keep lagged loads.
+- [x] Destination · Replay the three Flag Run courses at five lateral multipliers. All 87,802 requests matched grip, capacity and utilisation and all 15 finish records matched. Scaling load transfer too failed the independent wheel checks. Keep the Flag Run adapter separate from isotropic grip.
+
 ### Next qualification experiments
 
-- Lab 22 · Freeze each projected quarter-texel width at its median for the path to isolate changes in the blend weights due to yaw. Use the same ten paths and fixed margins. Require lower peak split change than hard splits, no higher mean shimmer or floor MAE, no lower edge F1 and no more reads than the moving quarter-texel trial on each path.
-- Lab 26 · Check the effect of lagged pitch transfer in cases 125 and 293. Compare a midpoint load estimate with the current loads on the frozen sampled logs, then rerun all 1,000 inputs with live ABS. Require conserved load, lower maximum heading drift at both halvings, identical 100 Hz commands and stop identities, and no p95 stop increase at any step.
-- Destination · Build a separate Flag Run fixture before supporting anisotropic grip. Replay the same inputs with unit and non-unit lateral multipliers. Check the unit case against the isotropic port. Require unchanged axle loads for identical demands, scale, capacity and utilisation errors below 10⁻¹² against the game and identical outcomes. Inject a fault that scales lateral load transfer too.
+- Lab 22 · Test the near and far split independently at the frozen quarter-texel widths on all ten paths. Measure each split's contribution to the peak and to within-slice shimmer. Require lower total peak than hard splits with no increase in mean shimmer or floor MAE, no loss of edge F1 and no more reads than the two frozen bands.
+- Lab 26 · Locate the first changed valve decisions in live cases 881, 264 and 293. Replay the original and midpoint logs on both load models. Require each self-replay to reproduce the full trajectory. Swap one wheel's first changed command interval, verify that all earlier samples match and that undoing the swap restores the trajectory. Measure the effect on heading and stop distance before proposing a controller change.
+- Destination · Run the Flag Run driver with feedback at each grip setting on all three courses and all three cars. Compare the resulting tapes with the fixed-input controls. Include an obstacle strike and a penalty. Require matching driver decisions, impact ticks, gate results and finish records between the game and the port, with per-demand telemetry errors below 10⁻¹².

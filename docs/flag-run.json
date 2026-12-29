@@ -1,6 +1,11 @@
 {
   "destination": "bd329b2054cddd4b9aa2b56d0f9b236f86941a75",
   "browser": "151.0.7922.34",
+  "launchFlags": [
+    "--enable-gpu",
+    "--use-angle=gl",
+    "--disable-software-rasterizer"
+  ],
   "flags": [
     {
       "peakBufferBytes": 10539144,

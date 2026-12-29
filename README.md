@@ -47,6 +47,8 @@ The [R001 engineering report](docs/R001.md) includes the [worst crossing and its
 
 Try [the 90° turn at 256²](index.html#stable?path=turn&matched=true&size=256&yaw=90&frame=32). Leave **Trial · fixed margins** on. Scan with **Blend across splits** off, then on. **Split half-width** starts at 15 cm. Try [half a projected texel](index.html#stable?path=turn&matched=true&size=256&yaw=90&frame=32&blend=true&band=half&lines=true) and scan again. Both blends lower the worst jump on the snapped grid, yet raise mean shimmer. Check floor error and read cost alongside the peak.
 
+On [the 64² turn](index.html#stable?path=turn&matched=true&size=64&yaw=45&frame=32&blend=true&band=median&lines=true&compare=true), scan **¼ texel · path median** and then **¼ projected texel**. The median fixes each split's width across the 64 frames. On this turn the fixed widths reduce shimmer and depth reads, but the worst jump grows relative to the moving widths.
+
 ### Inspect missing screen information
 
 The [R002 report](docs/R002.md) pairs [six captures](docs/r002-lighting.png) with [measurements](docs/r002-measurements.json). The original uninterrupted flight, rover without an extra blocker and two-panel light well remain the defaults. The new cut and thickness curves accept pointer, touch and keyboard input. Export includes the selected frame or thickness and its curve. In Lab 24, **Compare** with the orange source cropped puts a zero contribution on each miss on the left and the probe fallback on the right.
@@ -60,6 +62,8 @@ The [R003 report](docs/R003.md) includes the [path view](docs/r003-braking.png),
 Open [exact case 677](index.html#splitabs?turning=true&case677=true&valves=filtered&frame=100&compare=true). Flip **Half step** and watch the nose rotate. Change **Valve timing** to **Filtered + interpolated**. This settles the heading in this example, but the [full sweep](docs/QUALIFICATION.md) found longer stops. Turn off **Exact case 677** to restore the editable controls.
 
 To isolate pressure integration, [replay the filtered commands](index.html#splitabs?turning=true&case677=true&valves=filtered&frame=100&compare=true&impulse=area). Under **Brake pressure** compare the two **1 ms log** choices. Both use the same valve schedule. Switch to **Live · analytic** and halve the step to see how changing the feedback affects heading. Export includes the original and applied logs for frozen runs.
+
+Open [pitch case 125](index.html#splitabs?turning=true&loadCase=c125&impulse=frozen&frame=50&compare=true). Toggle **Midpoint axle loads**. Watch the front and rear loads during braking and compare the final heading differences. Repeat with **Exact case 293** under **Pitch test**. Change **Brake pressure** to **Live · midpoint** to let the valves respond to the new dynamics.
 
 ## Run offline
 
@@ -92,8 +96,11 @@ The example checks a +790 N·m clockwise moment, a 100.81 m path and mirrored of
 | [Probe rejection](tests/ports/lighting.mjs) | `lookupProbe('local',true,0,1,0,-1,0,0,4)` returns null and skips the read. | XYZ and reach in metres, Y up, unit world direction. The authored room test prevents this leak. Edge leaks remain. Zero fill is safer behind the partition. |
 | [Braking](tests/ports/vehicle.mjs) | `resultant` on four signed force pairs gives +790 N·m with −1,000 N forward on the front right alone. `turnRun(p,true,.001)` records the response. | FL, FR, RL, RR. Positive yaw turns right. Inputs use km/h, pedal percent and seconds. Check `stopped` and remaining m/s at cutoff. Valve decisions can change when halving the step. |
 | [Race grip](src/race-grip.js) | `raceGrip(-17,0,1.14)` returns a scale of 0.631569 and four wheel loads in kN. | Acceleration in m/s², positive lateral to the right. Keep the 20–80% front axle limits. This adapter supports isotropic grip only. |
+| [Flag Run](tests/ports/vehicle.mjs) | `flagGrip(0,12,1,1,1.4)` gives 13.734 m/s² lateral capacity, utilisation, grip scale and wheel loads. | Pass actual acceleration in m/s². The 0.60–1.40 multiplier affects lateral demand. Keep the original acceleration for weight transfer. |
 
 The [R004 report](docs/R004.md) records the original portable examples. See [valve replay and the first hardware run](docs/QUALIFICATION.md) and [projected widths, pressure impulses and shoulder and drift trials](docs/QUALIFICATION-2.md) for measured limits and integration examples.
+
+The [latest qualification report](docs/QUALIFICATION-3.md) covers median split widths, midpoint load transfer and all 15 Flag Run trials, with examples and instructions to reproduce the measurements.
 
 ### Source files
 
