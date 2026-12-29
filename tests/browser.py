@@ -6,14 +6,22 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-SOFTWARE = os.environ.get("GT_SOFTWARE") == "1"
-URL = sys.argv[1] if len(sys.argv) > 1 else (Path(__file__).resolve().parents[1] / "index.html").as_uri()
+LOCAL = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
+URL = LOCAL
+SOFTWARE = False
+exports = []
 
 
 def download(page, button):
     with page.expect_download() as event:
         page.locator(button).click()
-    return event.value.path().read_bytes()
+    data = event.value.path().read_bytes()
+    if button == "#export":
+        report = json.loads(data)
+        # Measurements may include a timer or renderer. Compare the actual
+        # replay contract across file and HTTP, including non-default settings.
+        exports.append({k: report[k] for k in ("schema", "lab", "settings", "reference", "replay")})
+    return data
 
 
 def settle(page):
@@ -544,11 +552,21 @@ def exercise(browser, width):
     page.close()
 
 
-if __name__ == "__main__":
+def run(url, software):
+    global URL, SOFTWARE
+    URL, SOFTWARE = url, software
+    records = {}
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"),
                                     args=["--disable-webgl"] if SOFTWARE else [])
         print(browser.version)
         for width in (1440, 375):
+            exports.clear()
             exercise(browser, width)
+            records[width] = exports.copy()
         browser.close()
+    return records
+
+
+if __name__ == "__main__":
+    run(sys.argv[1] if len(sys.argv) > 1 else LOCAL, os.environ.get("GT_SOFTWARE") == "1")
