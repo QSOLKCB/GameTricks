@@ -1,10 +1,22 @@
+[![GameTricks v1.0.0 — THE GAUNTLET. Run the labs](docs/gametricks-banner.svg)](https://qsolkcb.github.io/GameTricks/)
+
+[![Release v1.0.0](https://img.shields.io/badge/release-v1.0.0-c0fa72?style=flat-square)](https://github.com/QSOLKCB/GameTricks/releases/tag/v1.0.0)
+[![GameTricks labs CI on main](https://github.com/QSOLKCB/GameTricks/actions/workflows/labs.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/GameTricks/actions/workflows/labs.yml?query=branch%3Amain)
+[![26 interactive labs](https://img.shields.io/badge/labs-26-63e3f5?style=flat-square)](#twenty-six-experiments)
+[![4 portable ES modules](https://img.shields.io/badge/ES_modules-4-ffb44e?style=flat-square)](#take-a-technique-into-a-game)
+[![Apache 2.0 licence](https://img.shields.io/badge/licence-Apache_2.0-d1d5db?style=flat-square)](LICENSE)
+
 # GameTricks
 
-**QSOL-IMC · Experimental game development**
-
-[Run the labs](https://qsolkcb.github.io/GameTricks/) · [Video notes and references](docs/SOURCES.md) · [Measurements](docs/RESULTS.md) · [Roadmap](ROADMAP.md) · [Apache 2.0](LICENSE)
+**[Run the labs](https://qsolkcb.github.io/GameTricks/)** · [Download v1.0.0 (ZIP)](https://github.com/QSOLKCB/GameTricks/archive/refs/tags/v1.0.0.zip) · [Run offline](#run-offline) · [Measurements](docs/RESULTS.md) · [Video notes and references](docs/SOURCES.md) · [Roadmap](ROADMAP.md)
 
 Can you spot the moment a mountain loses three quarters of its triangles? Does a bit trick still beat the browser's square root? Change one variable, compare the result, and keep the measurements for the game that might use it.
+
+## [v1.0.0 — THE GAUNTLET](https://github.com/QSOLKCB/GameTricks/releases/tag/v1.0.0)
+
+**Check the one-tick fix.** Open [Lab 26 at 41% with the brake pedal released](https://qsolkcb.github.io/GameTricks/#splitabs?pedal=0&frame=41) and select **Export result**. In the JSON, `measured.current.t` should be `8.2`. The old chart selected 8.19 seconds because the floating-point calculation fell just below sample 820. Append the exported `replay` fragment to your local `index.html` address to check the same sample offline.
+
+The release also fixes traction-control timing, rejects invalid numerical inputs and preserves active settings in replay links. [The Gauntlet](docs/R006.md) replayed 1,118 offline exports across all 26 labs and matched 27,630 C99 and JavaScript float32 estimates bit for bit. See the [coverage and limits](ROADMAP.md#what-remains-to-test) before using a result in another game.
 
 ## Twenty-six experiments
 
@@ -73,7 +85,9 @@ In [case 881](index.html#splitabs?turning=true&loadCase=c881&frame=100&compare=t
 
 ## Run offline
 
-Open [index.html](index.html) directly from a checkout. Keep the neighbouring files in place. The runtime uses HTML, CSS, classic JavaScript and Canvas 2D. Lab 08 uses a WebGL 2 fragment shader when available and otherwise samples the same room atlas in software. All 26 scenes and their thumbnails are generated locally. Source links open only on request. There are no runtime packages, account requirements, analytics or external assets.
+Extract the [v1.0.0 source ZIP](https://github.com/QSOLKCB/GameTricks/archive/refs/tags/v1.0.0.zip) or use a Git checkout. Open [index.html](index.html) in a browser and keep the neighbouring files in place.
+
+The runtime uses HTML, CSS, classic JavaScript and Canvas 2D. Lab 08 uses a WebGL 2 fragment shader when available and otherwise samples the same room atlas in software. All 26 scenes and their thumbnails are generated locally. Source links open only on request. There are no runtime packages, account requirements, analytics or external assets.
 
 The existing Pages site can serve the repository root. To check the same paths locally, run the following command in the repository and open [localhost](http://127.0.0.1:8000/).
 
@@ -129,7 +143,7 @@ Run `uv run --no-project --with playwright==1.62.0 python -B tests/qualify.py` a
 
 From the repository root, run `bun test` with Bun and a C99 compiler named `cc`. CI pins Bun 1.3.6. Local R006 checks used 1.4.5. The suite compiles its C test into a temporary directory. No package install is needed. The optional [browser checks](tests/browser.py) exercise the offline page or the same files under a subdirectory. See the [software-rendering command](docs/RESULTS.md#reproduce-the-software-path) and [measurements for Labs 22–26](docs/RESULTS.md#screen-lighting-and-wheel-control).
 
-For the candidate audit, [repeat the seeded sweep in two fresh processes](docs/R006.md#reproduce). The [draft v1.0.0 notes](RELEASE_NOTES-v1.0.0.md) summarise the supported workflows and remaining limits.
+To reproduce the v1.0.0 results, [repeat the seeded sweep in two fresh processes](docs/R006.md#reproduce). The [release notes](RELEASE_NOTES-v1.0.0.md) summarise the supported workflows and remaining limits.
 
 ## Add a lab
 
@@ -138,6 +152,6 @@ For the candidate audit, [repeat the seeded sweep in two fresh processes](docs/R
 3. Add the controls, default inputs, comparison labels and limitations to [labs.js](src/labs.js). Record the inspiration and distinguish an observed effect from a proposed implementation.
 4. Test a known case, a boundary and a failure mode. Check the exported settings and replay the scene. Before adopting it, measure on the destination engine with representative content.
 
-The [refinement roadmap](ROADMAP.md) records the measured limits and next destination checks.
+The [roadmap](ROADMAP.md) records the six completed milestones and the checks still open after v1.0.0.
 
 Original code and generated examples are distributed under [Apache 2.0](LICENSE). Referenced videos, papers and guides remain with their respective owners.

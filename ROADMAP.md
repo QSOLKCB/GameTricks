@@ -1,8 +1,19 @@
 # GameTricks roadmap
 
-[Run the experiments](index.html) · [All 26 comparisons](README.md) · [Measured results](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
+[Run the experiments](https://qsolkcb.github.io/GameTricks/) · [All 26 comparisons](README.md#twenty-six-experiments) · [Measured results](docs/RESULTS.md) · [Sources](docs/SOURCES.md)
 
-**The refinement phase** asks which techniques survive a harder scene and which ones a game can reuse. R001 through R004 have software evidence. The [qualification follow-up](docs/QUALIFICATION.md) also covers one physical GPU and a pinned Outruin3D scene. Keep the existing settings and results available so a change in the reference remains visible.
+## [v1.0.0 — THE GAUNTLET](https://github.com/QSOLKCB/GameTricks/releases/tag/v1.0.0)
+
+Released **29 December 2026** at [`4f2cb87`](https://github.com/QSOLKCB/GameTricks/commit/4f2cb8705929e9fa1681a0df31b4f0317bd52784) after [PR #15](https://github.com/QSOLKCB/GameTricks/pull/15). All six milestones are complete. The [release notes](RELEASE_NOTES-v1.0.0.md) cover the workshop and four portable examples. [What remains to test](#what-remains-to-test) lists the gaps in coverage.
+
+| Milestone | What we learned |
+| --- | --- |
+| [R001 · Shadow stability](docs/R001.md) | Snapping stabilised the grid within each cascade. The boundaries still moved. |
+| [R002 · Screen-space lighting](docs/R002.md) | A camera cut left stale shadows. A local light probe prevented light leaking from the wrong room but still overlit the scene. |
+| [R003 · Vehicle dynamics](docs/R003.md) | Split-road braking exposed how a change in integration step can alter an ABS decision. |
+| [R004 · Portable techniques](docs/R004.md) | The shadows, history, lighting and vehicle examples ran outside the workshop. |
+| [R005 · The Final Qualification](docs/R005.md) | The pinned Outruin3D driver and port matched in 90 scenarios. No tested shadow blend passed all ten paths. |
+| [R006 · The Gauntlet](docs/R006.md) | All 1,118 offline exports replayed after the fixes. The archived R005 controls reproduced unchanged. |
 
 ## First · Can a shadow stay still through a turn?
 
@@ -94,10 +105,23 @@ GAMETRICKS-R004 · Integration and qualification · [Implemented and qualified l
 
 ### GAMETRICKS-R006 · The Gauntlet
 
-[Candidate audit](docs/R006.md) · Completed locally on merged R005. Fixed replay normalisation and export state, a one-tick chart error, grip transition timing and invalid numerical inputs. All 26 labs replayed 43 exports each, including 1,040 additional seeded cases. The offline and local Pages paths, four committed exports and pinned consumer controls reproduced. See the report for paired timings and limits on browser, hardware and bulk-download coverage.
+[Coverage by lab](docs/R006.md#coverage-by-lab) · [Reproduction commands](docs/R006.md#reproduce) · [CI on the tagged commit](https://github.com/QSOLKCB/GameTricks/actions/runs/52458510232)
 
-**Next decision** · Trent reviews the [draft v1.0.0 notes](RELEASE_NOTES-v1.0.0.md) and the latest PR checks. Require reproducible references and no unresolved material correctness, replay, data-loss or regression failures before release. The audit makes no change to the adopted models, deployment or release status.
+- [x] Correct the one-tick chart error, grip transition timing, replay normalisation and export state. Reject invalid numerical inputs.
+- [x] Replay 43 exports per lab in a fresh Chromium process. The 1,118 records include 1,040 seeded cases. Both processes produced the same [canonical digest](docs/R006.md#export-reload-and-failure-detection).
+- [x] Recheck the four portable examples and the pinned consumer controls. The release keeps the original defaults. The paired timings establish no general speedup.
+
+## What remains to test
+
+| Open check | Evidence to collect |
+| --- | --- |
+| Physical phones | Repeat the touch, export and replay checks on hardware. Record device, browser, orientation and viewport alongside the emulated results. |
+| Other browsers and GPUs | Replay the same settings on another engine and GPU. Log the renderer, compare measurements and save the first differing frame. [R006](docs/R006.md#release-boundary) documents the tested scope. |
+| Sustained downloads | Investigate the [two burst timeouts](docs/R006.md#export-reload-and-failure-detection). All 24 targeted downloads passed. Repeat at a recorded rate and verify every saved file by replay. |
+| Adoption in another scene | Measure the reference and the port on identical inputs in the destination game. Keep results separate from the [pinned Flag Run trial](docs/R006.md#physical-gpu--pinned-flag-run). |
 
 ### Deferred research
+
+Lab 22 · Keep hard splits as the reference. Compare any new blend policy on all ten [R005 paths](docs/R005.md), including peak boundary changes, within-slice shimmer and edge accuracy.
 
 Lab 26 · Case 293 at tick 816 crossed zero contact speed during a spin. Compare a regularised slip sensor against the original on mirrored near-zero crossings and the full mixed and all-ABS populations. Require finite, symmetric transitions, unchanged stop identities, no longer p95 stops and lower maximum heading drift at both halvings. Keep this controller experiment outside release qualification.

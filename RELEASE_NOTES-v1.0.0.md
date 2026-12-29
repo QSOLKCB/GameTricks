@@ -1,6 +1,6 @@
-# GameTricks v1.0.0 · Draft for Trent
+# GameTricks v1.0.0 — THE GAUNTLET
 
-Proposed release notes. No tag or release has been created by this qualification.
+29 December 2026 · [Published release](https://github.com/QSOLKCB/GameTricks/releases/tag/v1.0.0) · [Tagged source](https://github.com/QSOLKCB/GameTricks/tree/v1.0.0) · [Run the labs](https://qsolkcb.github.io/GameTricks/)
 
 GameTricks brings together 26 interactive graphics and simulation experiments. Compare an approximation with its reference, change one input, inspect the readings and download a replay.
 
