@@ -84,7 +84,17 @@
     return area(p,release,limit,dt,delay);
   }
 
-  function midpoint(s,wheels,demand,dt,elapsed,analytic) {
+  // Signed longitudinal force per newton of normal load on each axle,
+  // averaged over its two tyres at the predicted midpoint velocities.
+  // f = .5 - h/L * (f*front + (1-f)*rear). No pitch inertia.
+  const pitch=corner.height/wheelbase;
+  function midpointFront(front,rear) {
+    if(!(Math.abs(front)<=1.2+1e-12 && Math.abs(rear)<=1.2+1e-12 &&
+         Number.isFinite(front) && Number.isFinite(rear))) throw new RangeError('Invalid traction coefficient');
+    return (.5-pitch*rear)/(1+pitch*(front-rear));
+  }
+
+  function midpoint(s,wheels,demand,dt,elapsed,analytic,midLoad) {
     const h=dt/2;
     for(const w of wheels) contactForce(w,s,w.rim);
     const start=resultant(wheels);
@@ -95,9 +105,22 @@
       const pressure=analytic?area(w.pressure,w.release,demand,dt,delay)/dt:ramp(w,demand,elapsed,h);
       const half=analytic?area(w.pressure,w.release,demand,h,delay)/h:(w.pressure+pressure)/2;
       const rim=brakeRim(w,half,h);
+      // Keep the old loads in the predictor. Solve the new loads together
+      // before applying either the rim impulse or the chassis impulse.
+      if(midLoad) w.load=1;
       contactForce(w,mid,rim);
-      w.rim=brakeRim(w,pressure,dt);
+      if(midLoad) w.midPressure=pressure;
+      else w.rim=brakeRim(w,pressure,dt);
       w.pressure=ramp(w,demand,elapsed,dt);
+    }
+    if(midLoad) {
+      const front=midpointFront((wheels[0].fx+wheels[1].fx)/2,(wheels[2].fx+wheels[3].fx)/2);
+      for(const w of wheels) {
+        w.load=M*g/2*(w.x>0?front:1-front);
+        w.fx*=w.load;
+        w.fy*=w.load;
+        w.rim=brakeRim(w,w.midPressure,dt);
+      }
     }
     const f=resultant(wheels);
     // Express the midpoint impulse in the initial axes for advanceBody.
@@ -107,10 +130,11 @@
 
   function turnRun(p,abs,dt=.001,controller=updateValves,analytic=false) {
     const interval=controlTicks(dt);
+    const {midLoad=false}=p;
     if(interval<10 || ![p.speed,p.pedal,p.left,p.right].every(Number.isFinite) ||
        p.speed<0 || p.speed>130 || p.pedal<0 || p.pedal>100 ||
        Math.min(p.left,p.right)<.1 || Math.max(p.left,p.right)>1.2 ||
-       ![abs,p.transfer,p.pair,analytic].every(v=>typeof v==='boolean'))
+       ![abs,p.transfer,p.pair,analytic,midLoad].every(v=>typeof v==='boolean'))
       throw new RangeError('Invalid split-road inputs or step above 1 ms');
     const speed=p.speed/3.6,samples=[];
     const s={u:speed,v:0,speed,yaw:0,heading:0,x:0,y:0,distance:0};
@@ -119,7 +143,7 @@
       load:mass*g,fx:0,fy:0,lock:0
     }));
     let force=resultant(wheels),peak=0,peakBrake=0,peakRate=0,peakOffset=0,peakHeading=0;
-    let stopped=speed===0;
+    let stopped=speed===0,maxLoadErrorN=0,maxPitchErrorN=0;
     // The valves sense longitudinal braking slip, even during a slide.
     function slip(w) {
       const forward=s.u-s.yaw*w.y;
@@ -142,7 +166,13 @@
         if(slip(w)>=.99) w.lock+=dt;
         w.load=1000*loads[j];
       }
-      force=midpoint(s,wheels,p.pedal/100,dt,i%interval*dt,analytic);
+      force=midpoint(s,wheels,p.pedal/100,dt,i%interval*dt,analytic,midLoad && p.transfer);
+      if(midLoad) {
+        const front=wheels[0].load+wheels[1].load,rear=wheels[2].load+wheels[3].load;
+        maxLoadErrorN=Math.max(maxLoadErrorN,Math.abs(front+rear-M*g));
+        const expected=M*g/2-(p.transfer?pitch*force.bodyFx:0);
+        maxPitchErrorN=Math.max(maxPitchErrorN,Math.abs(front-expected));
+      }
       advanceBody(s,force,dt);
       peak=Math.max(peak,Math.abs(force.moment));
       peakBrake=Math.max(peakBrake,Math.abs(force.braking));
@@ -166,6 +196,7 @@
       forwardM:s.x,lateralM:s.y,headingRad:s.heading,finalSpeed:s.speed,
       peakMomentNm:peak,peakBrakingMomentNm:peakBrake,peakYawRateRadS:peakRate,
       peakOffsetM:peakOffset,peakHeadingRad:peakHeading,
+      ...(midLoad?{maxLoadErrorN,maxPitchErrorN}:{}),
       lockTimeS:wheels.map(w=>w.lock),releases:wheels.map(w=>w.cycles),dt}};
   }
 
@@ -189,5 +220,5 @@
     }
     return null;
   }
-  Object.assign(GameTricks,{turnRun,turnModel:model,resultant,advanceBody,stepDrift,firstPressureSplit,pressureImpulse});
+  Object.assign(GameTricks,{turnRun,turnModel:model,resultant,advanceBody,stepDrift,firstPressureSplit,pressureImpulse,midpointFront});
 })();
