@@ -30,7 +30,7 @@ globalThis.prepareFlag=async (scenario,raceGrip,flagGrip,keepTrace)=>{
 
   const original=start(lateral),ported=start(lateral),trace=[],fractions=[];
   const errors={scale:0,capacity:0,utilisation:0,wheelKN:0,axleKN:0,unitScale:0};
-  const stateErrors={s:0,x:0,v:0,vx:0,slip:0,splitS:0,finishS:0};
+  const stateErrors={s:0,x:0,v:0,vx:0,slip:0,capacity:0,utilisation:0,splitS:0,finishS:0};
   let tick=0,calls=0,faultKN=0,faultScale=0;
   const diff=(row,key,a,b)=>{row[key]=Math.max(row[key],Math.abs(a-b));};
   globalThis.captureCorner=(i,load)=>{fractions[i]=load;};
@@ -89,12 +89,15 @@ globalThis.prepareFlag=async (scenario,raceGrip,flagGrip,keepTrace)=>{
       }
     }
     for(const k of ['s','x','v','vx','slip']) diff(stateErrors,k,original.cars[0][k],ported.cars[0][k]);
+    if(calls) for(const k of ['capacity','utilisation']) diff(stateErrors,k,a.probe[k],b.probe[k]);
   }
   delete globalThis.captureCorner;
   const f=original.trial;
   diff(stateErrors,'finishS',original.clock,ported.clock);
   if(!original.done || calls!==tick-360 || gateTicks.length!==f.flags.length || hitTicks.length!==f.hits ||
-     !(Math.max(...Object.values(errors))<1e-12 && Math.max(...Object.values(stateErrors))<1e-8) ||
+     !(Math.max(...Object.values(errors),stateErrors.slip,stateErrors.capacity,stateErrors.utilisation)<1e-12 &&
+       Math.max(...Object.values(stateErrors))<1e-8) ||
+     JSON.stringify(f.record)!==JSON.stringify(ported.trial.record) ||
      (lateral!==1 && !(faultKN>.001 && faultScale>1e-6)))
     throw new Error('Flag replay mismatch '+JSON.stringify({scenario,tick,calls,errors,stateErrors,faultKN,faultScale}));
   if(lateral===1 && JSON.stringify(recording.trial.record)!==JSON.stringify(f.record))
